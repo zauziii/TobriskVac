@@ -17,6 +17,9 @@ library(survey)
 library(survival)
 library(biostat3)
 library(Epi)
+library(lubridate)
+library(mice)
+library(mitools)
 
 options(scipen=999) 
 tinytex::install_tinytex()
@@ -231,7 +234,7 @@ dose2 <- vaccine2 %>%
          vaccine2 = case_when(count >= 2 ~ 1,
                               TRUE ~ 0)) 
 # vaccine2 is those have at least 2 doses, but need to remove duplicated cases
-dose2.vec <- dose2 %>% 
+dose2.vac <- dose2 %>% 
   summarise(GUMM85ID = GUMM85ID,
             event_2doses = mean(vaccine2)) %>% 
   distinct()
@@ -239,11 +242,193 @@ dose2.vec <- dose2 %>%
 # Combine finsote data with dose2
 #  and if event_2dose is missing in the register, 
 #  then it should 0, which means they have not taken at least 2 doses of vaccine
-finsote_2D <- left_join(finsote, dose2.vec, by = "GUMM85ID") %>% 
+finsote_2D <- left_join(finsote, dose2.vac, by = "GUMM85ID") %>% 
   replace_na(list(event_2doses = 0))
 # event_2doses defined!
 
 # Now start analyzing
+# Exploring missing data 
+# There are 42935 participants
+finsote_missing <- finsote_2D %>% 
+  dplyr::select(dataid, rg_N_suomi, w_analysis_suomi, rg_stratum_suomi, fs_shp_koodi, 
+                event_confirmed, event_2doses, age_cont, sex, 
+                smoking_status, educ_years, maritalstatus_bin, mother_tongue, 
+                involvement_attend_j, bmi) 
+finsote_missing %>%
+  group_by(dataid) %>%
+  miss_var_summary() %>% 
+  print(n = 28)
+# a small proportion of participants have missingness, like 10.2%
+# educ_years, bmi, smoking_status, involvement_attend_j & maritalstatus_bin
+
+prop_complete(finsote_missing)
+pct_complete(finsote_missing)
+pct_miss(finsote_missing)
+pct_complete_case(finsote_missing)
+pct_miss_case(finsote_missing)
+miss_case_table(finsote_missing)
+
+# Exploratory data analysis
+# Exploratory cross tabs
+## Exposures
+table(finsote$smoking_status, finsote$dataid)
+table(finsote$snus_status, finsote$dataid) #prevalence of snus use is (as we knew) low
+table(finsote$ecig_nic_status, finsote$dataid) #very few users
+table(finsote$nrt_status, finsote$dataid)
+
+## Confounders
+table(finsote$age_cont, finsote$dataid)
+table(finsote$sex, finsote$dataid)
+table(finsote$maritalstatus_bin, finsote$dataid)
+table(finsote$educ_years, finsote$dataid)
+table(finsote$mother_tongue, finsote$dataid) 
+table(finsote$involvement_attend_j, finsote$dataid)
+
+## Mediators
+table(finsote$bmi, finsote$dataid)
+
+#Ridgeplots for continuous variables
+## Years of education
+finsote$dataid <- as.factor(finsote$dataid) #this graphs require a factor variable
+ggplot(finsote, aes(x = educ_years, y = dataid, fill = dataid)) +
+  geom_density_ridges(scale = 2, rel_min_height = 0.01) +
+  labs(title = 'years of education')
+ggsave(file="educ_years.png", units="cm", width=25, height=15, dpi=600) #looks good
+
+## Age
+ggplot(finsote, aes(x =age_cont, y = dataid, fill = dataid)) +
+  geom_density_ridges(scale = 2, rel_min_height = 0.01) +
+  labs(title = 'Age')
+ggsave(file="age.png", units="cm", width=25, height=15, dpi=600) #looks good
+
+## BMI
+ggplot(finsote, aes(x =bmi, y = dataid, fill = dataid)) +
+  geom_density_ridges(scale = 2, rel_min_height = 0.01) +
+  labs(title = 'Body mass index')
+ggsave(file="bmi.png", units="cm", width=25, height=15, dpi=600) #evident problem 
+#here as some people report some biologically impossible values
 
 
+bmi <- finsote %>%
+  dplyr::select(ID, height_cm, weight_kg, bmi)
 
+# Another option is to consider values from a population survey with robust measurement methods and exclude based on that. The lowest height in Finrisk 2012 is 1.372 mts. The tallest person was 2.18 mts
+finsote <- finsote %>%
+  mutate(bmi = replace(bmi, height_cm < 137, 1000)) %>%
+  mutate(bmi = replace(bmi, height_cm > 218, 1000)) 
+finsote$bmi[finsote$bmi == 1000] = NA
+
+## BMI - new graph
+ggplot(finsote, aes(x =bmi, y = dataid, fill = dataid)) +
+  geom_density_ridges(scale = 2, rel_min_height = 0.01) +
+  labs(title = 'Body mass index')
+ggsave(file="bmi_new.png", units = "cm", width=25, height=15, dpi=600) #better
+
+# Testing the need for splines - Age
+des <- svydesign(id = ~1, 
+                 fpc = ~rg_N_suomi, 
+                 weights = ~w_analysis_suomi, 
+                 strata =~rg_stratum_suomi, 
+                 data = finsote_2D)
+
+# Age
+## Age as a linear function
+poisson_agelinear <- svyglm(event_2doses ~ factor(sex) + age_cont, design=des, family=quasipoisson())
+summary(poisson_agelinear)
+
+## Age as a penalised smoothing spline
+poisson_agespline <- svyglm(event_2doses ~ factor(sex) + pspline(age_cont), design=des,
+                            family = quasipoisson())
+summary(poisson_agespline)
+
+## Compares coefficients
+round(ci.exp(poisson_agelinear), 4)
+round(ci.exp(poisson_agespline), 4)
+
+## Likelihood ratio test
+anova(poisson_agelinear, poisson_agespline, method="Wald") #p=< 2.22e-16, better fit as a spline
+
+# 
+finsotecc <- finsote_2D %>% 
+  dplyr::select(rg_N_suomi, w_analysis_suomi, rg_stratum_suomi, dataid, fs_shp_koodi,
+                event_confirmed, event_2doses, age_cont, sex, smoking_status, snus_status, ecig_nic_status, 
+                ecig_nonic_status, nrt_status, 
+                educ_years, maritalstatus_bin, mother_tongue, 
+                involvement_attend_j, bmi, end_date) %>%
+  filter(complete.cases(rg_N_suomi, w_analysis_suomi, rg_stratum_suomi, fs_shp_koodi, 
+                        event_confirmed, event_2doses, age_cont, sex, educ_years, maritalstatus_bin, mother_tongue, 
+                        involvement_attend_j, bmi))
+
+# Combines daily and occasional users
+table(finsotecc$snus_status, useNA = "ifany")
+finsotecc$snus_status <- recode_factor(finsotecc$snus_status, "daily user" = "current user")
+finsotecc$snus_status <- recode_factor(finsotecc$snus_status, "occasional" = "current user")
+
+finsotecc$ecig_nic_status <- recode_factor(finsotecc$ecig_nic_status,
+                                           "daily user" = "current user")
+finsotecc$ecig_nic_status <- recode_factor(finsotecc$ecig_nic_status,
+                                           "occasional" = "current user")
+finsotecc$ecig_nonic_status <- recode_factor(finsotecc$ecig_nonic_status,
+                                             "daily user" = "current user")
+finsotecc$ecig_nonic_status <- recode_factor(finsotecc$ecig_nonic_status,
+                                             "occasional" = "current user")
+finsotecc$nrt_status <- recode_factor(finsotecc$nrt_status, "daily user" = "current user")
+finsotecc$nrt_status <- recode_factor(finsotecc$nrt_status, "occasional" = "current user")
+
+# Reference levels
+finsotecc <- within(finsotecc, smoking_status <- relevel(smoking_status, ref = 'never smoker'))
+finsotecc <- within(finsotecc, snus_status <- relevel(snus_status, ref = 'never user'))
+finsotecc <- within(finsotecc, ecig_nic_status <- relevel(ecig_nic_status, ref = 'never user'))
+finsotecc <- within(finsotecc, ecig_nonic_status <- relevel(ecig_nonic_status, ref = 'never user'))
+finsotecc <- within(finsotecc, nrt_status <- relevel(nrt_status, ref = 'never user'))
+
+# Setting up survey design (weights, strata and FPC)
+finsotecc_imp <- mice(finsotecc, m = 5, seed = 123, printFlag = F)
+imp_list <- imputationList(lapply(1:finsotecc_imp$m, function(n) mice::complete(finsotecc_imp, action = n)))
+des_final <- svydesign(id=~1, fpc=~rg_N_suomi, weights=~w_analysis_suomi, 
+                       strata=~rg_stratum_suomi, data=imp_list)
+
+# Smoking
+## Create a subset where participants with missing data on smoking (smoking_status==NA) are excluded 
+finsotecc <- within(finsotecc, smoking_status <- relevel(smoking_status,
+                                                         ref = 'never smoker'))
+des_final <- svydesign(id=~1, fpc=~rg_N_suomi, weights=~w_analysis_suomi, 
+                       strata=~rg_stratum_suomi, data=finsotecc)
+
+## Smoking first column
+table(finsotecc$smoking_status, useNA = "ifany")
+table(finsotecc$smoking_status, finsotecc$event_2doses, useNA = "ifany")
+
+## Crude model
+m1_poisson <- with(des_final, svyglm(event_2doses ~ factor(smoking_status), family=quasipoisson()))
+summary(MIcombine(m1_poisson))
+
+## Adjusted for age and sex
+m2_poisson <- with(des_final, svyglm(event_2doses ~ factor(smoking_status) + factor(sex) + pspline(age_cont), family=quasipoisson()))
+summary(MIcombine(m2_poisson))
+
+## Adjusted for confounders
+m3_poisson <- with(des_final, svyglm(event_2doses ~ factor(smoking_status) + factor(sex) + pspline(age_cont) + 
+                       pspline(educ_years) + factor(maritalstatus_bin) + 
+                       factor(mother_tongue) + factor(involvement_attend_j) + 
+                       factor(fs_shp_koodi), family=quasipoisson()))
+summary(MIcombine(m3_poisson))
+
+## Adjusted for potential collider
+m4_poisson <- with(des_final, svyglm(event_2doses ~ factor(smoking_status) + factor(sex) + pspline(age_cont) + 
+                       pspline(educ_years) + factor(maritalstatus_bin) + 
+                       factor(mother_tongue) + factor(involvement_attend_j) + 
+                       factor(fs_shp_koodi) +
+                       pspline(bmi), family=quasipoisson()))
+summary(MIcombine(m4_poisson))
+
+#Obtains main estimates
+round(exp(cbind(coef(MIcombine(m1_poisson)), confint(MIcombine(m1_poisson)))), 2)
+round(exp(cbind(coef(MIcombine(m2_poisson)), confint(MIcombine(m2_poisson)))), 2)
+round(exp(cbind(coef(MIcombine(m3_poisson)), confint(MIcombine(m3_poisson)))), 2)
+round(exp(cbind(coef(MIcombine(m4_poisson)), confint(MIcombine(m4_poisson)))), 2)
+
+# n1_smok <- nrow(m1_poisson[[1]]$model[1])
+# n2_smok <- nrow(m2_poisson[[1]]$model[1])
+# n3_smok <- nrow(m3_poisson[[1]]$model[1])
+# n4_smok <- nrow(m4_poisson[[1]]$model[1]) #looks good, n=39567
