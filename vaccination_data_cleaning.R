@@ -161,6 +161,7 @@ vaccine <- vaccine[!duplicated(vaccine[ , c("vaccine_date", "gumm85id")]), ]
 vaccine <- vaccine[!duplicated(vaccine[ , c("rokote_eranro", "gumm85id")]), ]
 
 # We have all what we want now!
+table(vaccine$rokote_valmistenimi)
 # comirnaty: 33890, janssen:1, spikevax: 4594, vaxzevria: 4068
 
 
