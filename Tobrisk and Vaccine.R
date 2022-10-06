@@ -36,8 +36,8 @@ finsote2020_vaccination <- read_sas("~/mnt/groups4/Tobrisk_FinSote/Data and code
 # FINSOTE 2018 and 2020
 # Creating data id FinSote 2018 and subset with key variables
 finsote2018_brief <- finsote2018 %>%
-  dplyr::select(ID, GUMM85ID, consent_reg, maritalstatus, educ_years, IKA2, height_cm,
-                weight_kg, involvement_attend_j, smoke_cur_never, smoke_altprod_snus, 
+  dplyr::select(ID, GUMM85ID, consent_reg, maritalstatus, educ_years, IKA2, 
+                involvement_attend_j, smoke_cur_never, smoke_altprod_snus, 
                 smoke_altprod_nic_ecig, smoke_altprod_non_nic_ecig, 
                 smoke_altprod_nic_substitute, smoke_altprod_recipe, smoke_altprod_other, 
                 Sukupuoli, kieliryhma, fs_shp_koodi, fs_shp_nimi_fi, rg_N1, w_analysis1, 
@@ -48,6 +48,7 @@ finsote2018_brief <- finsote2018 %>%
   rename(w_expansion_suomi = w_expansion1) %>%
   mutate(dataid = 2018) %>%
   mutate(age_cont = IKA2) %>%
+  mutate(educ_tertiles = ntile(educ_years, 3)) %>% 
   filter(consent_reg == 1) ##This excludes participants who didn't agree on the linkage
 
 # Appending datasets with different data types creates problems
@@ -55,14 +56,15 @@ finsote2018_brief$Sukupuoli <- as.factor(finsote2018_brief$Sukupuoli)
 
 # Creating data id FinSote 2020 and subset with key variables
 finsote2020_brief <- finsote2020 %>%
-  dplyr::select(ID, GUMM85ID, maritalstatus, educ_years, IKA2, height_cm, weight_kg, 
+  dplyr::select(ID, GUMM85ID, maritalstatus, educ_years, IKA2,
                 involvement_attend_j, smoke_cur_never, smoke_altprod_snus, 
                 smoke_altprod_nic_ecig, smoke_altprod_non_nic_ecig, smoke_altprod_nic_substitute, 
                 sukupuoli, kieliryhma, fs_shp_koodi, rg_N_suomi, w_analysis_suomi, 
                 rg_stratum_suomi, w_expansion_suomi) %>%
   rename(Sukupuoli = sukupuoli) %>%
   mutate(dataid = 2020) %>%
-  mutate(age_cont = IKA2) 
+  mutate(age_cont = IKA2) %>% 
+  mutate(educ_tertiles = ntile(educ_years, 3))
 
 # Appending datasets with different data types creates problems
 finsote2020_brief$Sukupuoli <- as.factor(finsote2020_brief$Sukupuoli)
@@ -87,19 +89,26 @@ class(finsote1820$mother_tongue)    #numeric
 ## Smoking
 finsote1820$smoking_status <- as.factor(finsote1820$smoke_cur_never)
 finsote1820$smoking_status <-  recode_factor(finsote1820$smoking_status, 
-                                             `1`="daily smoker", `2`="occasional", 
-                                             `3`="former smoker", `4`="never smoker")
+                                             `1`="daily smoker", 
+                                             `2`="occasional", 
+                                             `3`="former smoker", 
+                                             `4`="never smoker")
 
 ## Snus
 finsote1820$snus_status <- as.factor(finsote1820$smoke_altprod_snus)
-finsote1820$snus_status <-  recode_factor(finsote1820$snus_status, `1`="daily user",
-                                          `2`="occasional", `3`="former user", `4`="never user")
+finsote1820$snus_status <-  recode_factor(finsote1820$snus_status, 
+                                          `1`="daily user",
+                                          `2`="occasional", 
+                                          `3`="former user", 
+                                          `4`="never user")
 
 ## E-cig with nicotine
 finsote1820$ecig_nic_status <- as.factor(finsote1820$smoke_altprod_nic_ecig)
 finsote1820$ecig_nic_status <-  recode_factor(finsote1820$ecig_nic_status,
-                                              `1`="daily user", `2`="occasional",
-                                              `3`="former user", `4`="never user")
+                                              `1`="daily user", 
+                                              `2`="occasional",
+                                              `3`="former user", 
+                                              `4`="never user")
 
 ## E-cig without nicotine
 finsote1820$ecig_nonic_status <- as.factor(finsote1820$smoke_altprod_non_nic_ecig)
@@ -145,15 +154,6 @@ finsote1820$involvement_attend_j <- recode_factor(finsote1820$involvement_attend
                                                   `2`="active",
                                                   `3`="occasional")
 
-# Potential collider
-## BMI
-class(finsote1820$height_cm) #with the merge, both variables convert to character
-class(finsote1820$weight_kg) #with the merge, both variables convert to character
-finsote1820$height_cm <- as.numeric(finsote1820$height_cm)
-finsote1820$weight_kg <- as.numeric(finsote1820$weight_kg)
-finsote1820 <- finsote1820 %>%
-  mutate(bmi = weight_kg/(height_cm*height_cm/10000))
-
 # Convert complex survey variables
 finsote1820$rg_N_suomi <- as.numeric(finsote1820$rg_N_suomi)
 finsote1820$rg_stratum_suomi <- as.numeric(finsote1820$rg_stratum_suomi)
@@ -170,10 +170,11 @@ class(finsote1820$rg_N_suomi) #numeric
 
 # Solving data type incompatibilities before appending
 finsote1820$involvement_attend_j <- as.factor(finsote1820$involvement_attend_j)
+finsote1820$educ_tertiles <- as.factor(finsote1820$educ_tertiles)
 
 # Creating final baseline dataset
 miss_var_summary(finsote1820) %>% 
-  print(n = 21)#finally looks good
+  print(n = 33)
 
 # Communicable Disease Registry
 ## Merging
@@ -186,13 +187,6 @@ finsote <- finsote %>%
   mutate(tilastointipvm = as.Date(tilastointipvm))%>%
   mutate(end_date = replace(end_date, is.na(tilastointipvm), "2021-09-23"))
 
-## Excludes extreme outliers BMI (see below). This shows when creating a dataset with complete cases
-finsote <- finsote %>%
-  mutate(bmi = replace(bmi, height_cm < 137, 1000)) %>%
-  mutate(bmi = replace(bmi, height_cm > 218, 1000)) 
-finsote$bmi[finsote$bmi == 1000] = NA
-
-summary(finsote$height_cm)
 ## Creates event variable
 finsote$Mikrobi
 finsote <- finsote %>%
@@ -211,7 +205,7 @@ names(vaccine2)[names(vaccine2) == "gumm85id"] <- "GUMM85ID"
 # Creates a data frame for confirmed cases
 confirmed_cases <- data.frame(rokote_valmistenimi = "confirmed", vaccine_date = ttr2$tilastointipvm, GUMM85ID = ttr2$GUMM85ID)
 # Combines confirmed_cases with vaccine_date
-confirmed_timepoints <- plyr::rbind.fill(comfiredcases, vaccine2) %>% 
+confirmed_timepoints <- plyr::rbind.fill(confirmed_cases, vaccine2) %>% 
   arrange(GUMM85ID, vaccine_date) %>% 
   group_by(GUMM85ID) %>% 
   filter(any(rokote_valmistenimi == "confirmed") && all(!is.na(vaccine_date))) %>% 
@@ -252,13 +246,13 @@ finsote_2D <- left_join(finsote, dose2.vac, by = "GUMM85ID") %>%
 finsote_missing <- finsote_2D %>% 
   dplyr::select(dataid, rg_N_suomi, w_analysis_suomi, rg_stratum_suomi, fs_shp_koodi, 
                 event_confirmed, event_2doses, age_cont, sex, 
-                smoking_status, educ_years, maritalstatus_bin, mother_tongue, 
-                involvement_attend_j, bmi) 
+                smoking_status, educ_tertiles, maritalstatus_bin, mother_tongue, 
+                involvement_attend_j) 
 finsote_missing %>%
   group_by(dataid) %>%
   miss_var_summary() %>% 
   print(n = 28)
-# a small proportion of participants have missingness, like 10.2%
+# a small proportion of participants have missingness, like 8.4%
 # educ_years, bmi, smoking_status, involvement_attend_j & maritalstatus_bin
 
 prop_complete(finsote_missing)
@@ -280,51 +274,24 @@ table(finsote$nrt_status, finsote$dataid)
 table(finsote$age_cont, finsote$dataid)
 table(finsote$sex, finsote$dataid)
 table(finsote$maritalstatus_bin, finsote$dataid)
-table(finsote$educ_years, finsote$dataid)
+table(finsote$educ_tertiles, finsote$dataid) #??? the amount of educ_tertils is the same at each year
 table(finsote$mother_tongue, finsote$dataid) 
 table(finsote$involvement_attend_j, finsote$dataid)
 
 ## Mediators
-table(finsote$bmi, finsote$dataid)
+table(finsote$event_confirmed, finsote$dataid)
 
 #Ridgeplots for continuous variables
-## Years of education
-finsote$dataid <- as.factor(finsote$dataid) #this graphs require a factor variable
-ggplot(finsote, aes(x = educ_years, y = dataid, fill = dataid)) +
-  geom_density_ridges(scale = 2, rel_min_height = 0.01) +
-  labs(title = 'years of education')
-ggsave(file="educ_years.png", units="cm", width=25, height=15, dpi=600) #looks good
-
 ## Age
+finsote$dataid <- as.factor(finsote$dataid) #this graphs require a factor variable
 ggplot(finsote, aes(x =age_cont, y = dataid, fill = dataid)) +
   geom_density_ridges(scale = 2, rel_min_height = 0.01) +
   labs(title = 'Age')
 ggsave(file="age.png", units="cm", width=25, height=15, dpi=600) #looks good
 
-## BMI
-ggplot(finsote, aes(x =bmi, y = dataid, fill = dataid)) +
-  geom_density_ridges(scale = 2, rel_min_height = 0.01) +
-  labs(title = 'Body mass index')
-ggsave(file="bmi.png", units="cm", width=25, height=15, dpi=600) #evident problem 
-#here as some people report some biologically impossible values
-
-
-bmi <- finsote %>%
-  dplyr::select(ID, height_cm, weight_kg, bmi)
-
-# Another option is to consider values from a population survey with robust measurement methods and exclude based on that. The lowest height in Finrisk 2012 is 1.372 mts. The tallest person was 2.18 mts
-finsote <- finsote %>%
-  mutate(bmi = replace(bmi, height_cm < 137, 1000)) %>%
-  mutate(bmi = replace(bmi, height_cm > 218, 1000)) 
-finsote$bmi[finsote$bmi == 1000] = NA
-
-## BMI - new graph
-ggplot(finsote, aes(x =bmi, y = dataid, fill = dataid)) +
-  geom_density_ridges(scale = 2, rel_min_height = 0.01) +
-  labs(title = 'Body mass index')
-ggsave(file="bmi_new.png", units = "cm", width=25, height=15, dpi=600) #better
-
 # Testing the need for splines - Age
+# ??? Testing is not on imputed data, shall we ran the test based also on imputed data, 
+#   or it is fine, to run it just in the main analysis?
 des <- svydesign(id = ~1, 
                  fpc = ~rg_N_suomi, 
                  weights = ~w_analysis_suomi, 
@@ -353,11 +320,12 @@ finsotecc <- finsote_2D %>%
   dplyr::select(rg_N_suomi, w_analysis_suomi, rg_stratum_suomi, dataid, fs_shp_koodi,
                 event_confirmed, event_2doses, age_cont, sex, smoking_status, snus_status, ecig_nic_status, 
                 ecig_nonic_status, nrt_status, 
-                educ_years, maritalstatus_bin, mother_tongue, 
-                involvement_attend_j, bmi, end_date) %>%
+                educ_tertiles, maritalstatus_bin, mother_tongue, 
+                involvement_attend_j, end_date) %>%
   filter(complete.cases(rg_N_suomi, w_analysis_suomi, rg_stratum_suomi, fs_shp_koodi, 
-                        event_confirmed, event_2doses, age_cont, sex, educ_years, maritalstatus_bin, mother_tongue, 
-                        involvement_attend_j, bmi))
+                        event_confirmed, event_2doses, age_cont, sex, educ_tertiles, maritalstatus_bin, mother_tongue, 
+                        involvement_attend_j))
+miss_var_summary(finsotecc)
 
 # Combines daily and occasional users
 table(finsotecc$snus_status, useNA = "ifany")
@@ -382,17 +350,21 @@ finsotecc <- within(finsotecc, ecig_nic_status <- relevel(ecig_nic_status, ref =
 finsotecc <- within(finsotecc, ecig_nonic_status <- relevel(ecig_nonic_status, ref = 'never user'))
 finsotecc <- within(finsotecc, nrt_status <- relevel(nrt_status, ref = 'never user'))
 
+# Multiple imputation
+# mice use Polynomial Regression for multilevel variable
 # Setting up survey design (weights, strata and FPC)
 finsotecc_imp <- mice(finsotecc, m = 5, seed = 123, printFlag = F)
 imp_list <- imputationList(lapply(1:finsotecc_imp$m, function(n) mice::complete(finsotecc_imp, action = n)))
-des_final <- svydesign(id=~1, fpc=~rg_N_suomi, weights=~w_analysis_suomi, 
-                       strata=~rg_stratum_suomi, data=imp_list)
+des_final <- svydesign(id = ~1, 
+                       fpc = ~rg_N_suomi, 
+                       weights = ~w_analysis_suomi, 
+                       strata = ~rg_stratum_suomi, 
+                       data = imp_list)
+des_final
 
 # Smoking
-## Create a subset where participants with missing data on smoking (smoking_status==NA) are excluded 
-
-
 ## Smoking first column
+## ??? Adjusted for infected person?
 table(finsotecc$smoking_status, useNA = "ifany")
 table(finsotecc$smoking_status, finsotecc$event_2doses, useNA = "ifany")
 
@@ -406,17 +378,16 @@ summary(MIcombine(m2_poisson))
 
 ## Adjusted for confounders
 m3_poisson <- with(des_final, svyglm(event_2doses ~ factor(smoking_status) + factor(sex) + pspline(age_cont) + 
-                       pspline(educ_years) + factor(maritalstatus_bin) + 
+                       educ_tertiles + factor(maritalstatus_bin) + 
                        factor(mother_tongue) + factor(involvement_attend_j) + 
                        factor(fs_shp_koodi), family=quasipoisson()))
 summary(MIcombine(m3_poisson))
 
 ## Adjusted for potential collider
 m4_poisson <- with(des_final, svyglm(event_2doses ~ factor(smoking_status) + factor(sex) + pspline(age_cont) + 
-                       pspline(educ_years) + factor(maritalstatus_bin) + 
+                       educ_tertiles+ factor(maritalstatus_bin) + 
                        factor(mother_tongue) + factor(involvement_attend_j) + 
-                       factor(fs_shp_koodi) +
-                       pspline(bmi), family=quasipoisson()))
+                       factor(fs_shp_koodi) + event_confirmed, family=quasipoisson()))
 summary(MIcombine(m4_poisson))
 
 #Obtains main estimates
@@ -425,4 +396,59 @@ round(exp(cbind(coef(MIcombine(m2_poisson)), confint(MIcombine(m2_poisson)))), 2
 round(exp(cbind(coef(MIcombine(m3_poisson)), confint(MIcombine(m3_poisson)))), 2)
 round(exp(cbind(coef(MIcombine(m4_poisson)), confint(MIcombine(m4_poisson)))), 2)
 
+n1_smok <- nrow(m1_poisson[[1]]$model[1])
+n2_smok <- nrow(m2_poisson[[1]]$model[1])
+n3_smok <- nrow(m3_poisson[[1]]$model[1])
+n4_smok <- nrow(m4_poisson[[1]]$model[1])
+
+# Snus first column
+table(finsotecc$snus_status, useNA = "ifany")
+table(finsotecc$snus_status, finsotecc$event_2doses, useNA = "ifany")
+
+## Crude model
+m1_poisson_snus <- with(des_final, 
+                        svyglm(event_2doses ~ factor(snus_status), 
+                               design = des_final, 
+                               family = quasipoisson()))
+summary(MIcombine(m1_poisson_snus))
+
+## Adjusted for age and sex
+m2_poisson_snus <- with(des_final,
+                        svyglm(event_2doses ~ factor(snus_status) + factor(sex) + pspline(age_cont), 
+                               design = des_final, 
+                               family = quasipoisson()))
+summary(MIcombine(m2_poisson_snus))
+
+## Adjusted for confounders
+m3_poisson_snus <- with(des_final, 
+                        svyglm(event_2doses ~ factor(snus_status) + factor(sex) + pspline(age_cont) + 
+                                 educ_tertiles + factor(maritalstatus_bin) + 
+                                 factor(mother_tongue) + factor(involvement_attend_j) +
+                                 factor(fs_shp_koodi), 
+                               design = des_final, 
+                               family = quasipoisson()))
+summary(MIcombine(m3_poisson_snus))
+
+## Adjusted for potential colliders
+m4_poisson_snus <- with(des_final, 
+                        svyglm(event_2doses ~ factor(snus_status) + factor(sex) + pspline(age_cont) + 
+                                 educ_tertiles + factor(maritalstatus_bin) + 
+                                 factor(mother_tongue) + factor(involvement_attend_j) + 
+                                 factor(fs_shp_koodi) + event_confirmed, 
+                               design = des_final, 
+                               family = quasipoisson()))
+summary(MIcombine(m4_poisson_snus))
+
+
+#Obtains main estimates
+round(exp(cbind(coef(MIcombine(m1_poisson_snus)), confint(MIcombine(m1_poisson_snus)))), 2)
+round(exp(cbind(coef(MIcombine(m2_poisson_snus)), confint(MIcombine(m2_poisson_snus)))), 2)
+round(exp(cbind(coef(MIcombine(m3_poisson_snus)), confint(MIcombine(m3_poisson_snus)))), 2)
+round(exp(cbind(coef(MIcombine(m4_poisson_snus)), confint(MIcombine(m4_poisson_snus)))), 2)
+
+# Checking that estimates are on the same sample
+n1_snus <- m1_poisson_snus[[1]]$model[1]
+n2_snus <- m2_poisson_snus[[1]]$model[1]
+n3_snus <- m3_poisson_snus[[1]]$model[1]
+n4_snus <- m4_poisson_snus[[1]]$model[1] 
 
