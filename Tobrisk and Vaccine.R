@@ -427,8 +427,3 @@ round(exp(cbind(coef(MIcombine(m1_poisson)), confint(MIcombine(m1_poisson)))), 2
 round(exp(cbind(coef(MIcombine(m2_poisson)), confint(MIcombine(m2_poisson)))), 2)
 round(exp(cbind(coef(MIcombine(m3_poisson)), confint(MIcombine(m3_poisson)))), 2)
 round(exp(cbind(coef(MIcombine(m4_poisson)), confint(MIcombine(m4_poisson)))), 2)
-
-# n1_smok <- nrow(m1_poisson[[1]]$model[1])
-# n2_smok <- nrow(m2_poisson[[1]]$model[1])
-# n3_smok <- nrow(m3_poisson[[1]]$model[1])
-# n4_smok <- nrow(m4_poisson[[1]]$model[1]) #looks good, n=39567
