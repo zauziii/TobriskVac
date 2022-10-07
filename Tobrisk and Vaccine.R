@@ -364,7 +364,7 @@ plot(finsotecc_imp)
 propplot(finsotecc_imp)
 # missing values visualization
 matrixplot(finsotecc)
-aggr(finsotecc, prop=FALSE, numbers=TRUE)
+aggr(finsotecc, prop = FALSE, numbers = TRUE)
 # Make it a survey.design objecet
 imp_list <- imputationList(lapply(1:finsotecc_imp$m, function(n) mice::complete(finsotecc_imp, action = n)))
 des_final <- svydesign(id = ~1, 
