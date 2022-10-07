@@ -512,11 +512,10 @@ round(exp(cbind(coef(MIcombine(m3_poisson_ecig_nic)), confint(MIcombine(m3_poiss
 round(exp(cbind(coef(MIcombine(m4_poisson_ecig_nic)), confint(MIcombine(m4_poisson_ecig_nic)))), 2)
 
 # Checking that estimates are on the same sample
-n1_snus <- nrow(m1_poisson_ecig_nic[[1]]$model[1])
-n2_snus <- m2_poisson_ecig_nic[[1]]$model[1]
-n3_snus <- m3_poisson_ecig_nic[[1]]$model[1]
-n4_snus <- m4_poisson_ecig_nic[[1]]$model[1] # n = 40413
-
+n1_ecig_nic <- nrow(m1_poisson_ecig_nic[[1]]$model[1])
+n2_ecig_nic <- m2_poisson_ecig_nic[[1]]$model[1]
+n3_ecig_nic <- m3_poisson_ecig_nic[[1]]$model[1]
+n4_ecig_nic <- m4_poisson_ecig_nic[[1]]$model[1] # n = 40413
 
 
 # E-cigarettes without nicotine
@@ -566,10 +565,10 @@ round(exp(cbind(coef(MIcombine(m3_poisson_ecig_no_nic)), confint(MIcombine(m3_po
 round(exp(cbind(coef(MIcombine(m4_poisson_ecig_no_nic)), confint(MIcombine(m4_poisson_ecig_no_nic)))), 2)
 
 # Checking that estimates are on the same sample
-n1_snus <- nrow(m1_poisson_ecig_no_nic[[1]]$model[1])
-n2_snus <- m2_poisson_ecig_no_nic[[1]]$model[1]
-n3_snus <- m3_poisson_ecig_no_nic[[1]]$model[1]
-n4_snus <- m4_poisson_ecig_no_nic[[1]]$model[1] # n = 40413
+n1_ecig_nonic <- nrow(m1_poisson_ecig_no_nic[[1]]$model[1])
+n2_ecig_nonic <- m2_poisson_ecig_no_nic[[1]]$model[1]
+n3_ecig_nonic <- m3_poisson_ecig_no_nic[[1]]$model[1]
+n4_ecig_nonic <- m4_poisson_ecig_no_nic[[1]]$model[1] # n = 40413
 
 
 # NRT first column
@@ -617,8 +616,8 @@ round(exp(cbind(coef(MIcombine(m3_poisson_nrt)), confint(MIcombine(m3_poisson_nr
 round(exp(cbind(coef(MIcombine(m4_poisson_nrt)), confint(MIcombine(m4_poisson_nrt)))), 2)
 
 # Checking that estimates are on the same sample
-n1_snus <- nrow(m1_poisson_nrt[[1]]$model[1])
-n2_snus <- m2_poisson_nrt[[1]]$model[1]
-n3_snus <- m3_poisson_nrt[[1]]$model[1]
-n4_snus <- m4_poisson_nrt[[1]]$model[1] # n = 40413
+n1_nrt <- nrow(m1_poisson_nrt[[1]]$model[1])
+n2_nrt <- m2_poisson_nrt[[1]]$model[1]
+n3_nrt <- m3_poisson_nrt[[1]]$model[1]
+n4_nrt <- m4_poisson_nrt[[1]]$model[1] # n = 40413
 
