@@ -20,6 +20,7 @@ library(Epi)
 library(lubridate)
 library(mice)
 library(mitools)
+library(VIM)
 
 options(scipen=999) 
 tinytex::install_tinytex()
@@ -354,13 +355,23 @@ finsotecc <- within(finsotecc, nrt_status <- relevel(nrt_status, ref = 'never us
 # mice use Polynomial Regression for multilevel variable
 # Setting up survey design (weights, strata and FPC)
 finsotecc_imp <- mice(finsotecc, m = 5, seed = 123, printFlag = F)
+finsotecc_imp$loggedEvents
+# Check imputation convergence 
+#  5 imputations seem not enough, more are needed but take longer time, 
+#  we can try to increase imputations, when everything settled.
+plot(finsotecc_imp)
+# Plot for categorical variables
+propplot(finsotecc_imp)
+# missing values visualization
+matrixplot(finsotecc)
+aggr(finsotecc, prop=FALSE, numbers=TRUE)
+# Make it a survey.design objecet
 imp_list <- imputationList(lapply(1:finsotecc_imp$m, function(n) mice::complete(finsotecc_imp, action = n)))
 des_final <- svydesign(id = ~1, 
                        fpc = ~rg_N_suomi, 
                        weights = ~w_analysis_suomi, 
                        strata = ~rg_stratum_suomi, 
                        data = imp_list)
-des_final
 
 # Smoking
 ## Smoking first column
@@ -451,4 +462,163 @@ n1_snus <- m1_poisson_snus[[1]]$model[1]
 n2_snus <- m2_poisson_snus[[1]]$model[1]
 n3_snus <- m3_poisson_snus[[1]]$model[1]
 n4_snus <- m4_poisson_snus[[1]]$model[1] 
+
+
+
+# E-cigarettes with nicotine
+table(finsotecc$ecig_nic_status, useNA = "ifany")
+table(finsotecc$ecig_nic_status, finsotecc$event_2doses, useNA = "ifany")
+
+## Crude model
+m1_poisson_ecig_nic <- with(des_final,
+                            svyglm(event_2doses ~ factor(ecig_nic_status), 
+                                   design = des_final,
+                                   family = quasipoisson()))
+summary(MIcombine(m1_poisson_ecig_nic))
+
+## Adjusted for age and sex
+m2_poisson_ecig_nic <- with(des_final,
+                            svyglm(event_2doses ~ factor(ecig_nic_status) + factor(sex) + 
+                                     pspline(age_cont), 
+                                   design = des_final, 
+                                   family = quasipoisson()))
+summary(MIcombine(m2_poisson_ecig_nic))
+
+## Adjusted for confounders
+m3_poisson_ecig_nic <- with(des_final,
+                            svyglm(event_2doses ~ factor(ecig_nic_status) + factor(sex) + pspline(age_cont) + 
+                                     educ_tertiles + factor(maritalstatus_bin) + 
+                                     factor(mother_tongue) + factor(involvement_attend_j) + 
+                                     factor(fs_shp_koodi), 
+                                     design = des_final, 
+                                     family = quasipoisson()))
+summary(MIcombine(m3_poisson_ecig_nic))
+
+## Adjusted for potential colliders
+m4_poisson_ecig_nic <- with(des_final,
+                            svyglm(event_2doses ~ factor(ecig_nic_status) + factor(sex) + pspline(age_cont) + 
+                                     educ_tertiles + factor(maritalstatus_bin) + 
+                                     factor(mother_tongue) + factor(involvement_attend_j) + 
+                                     factor(fs_shp_koodi) +
+                                     event_confirmed, 
+                                   design = des_final, 
+                                   family = quasipoisson()))
+summary(MIcombine(m4_poisson_ecig_nic))
+
+#Obtains main estimates
+round(exp(cbind(coef(MIcombine(m1_poisson_ecig_nic)), confint(MIcombine(m1_poisson_ecig_nic)))), 2)
+round(exp(cbind(coef(MIcombine(m2_poisson_ecig_nic)), confint(MIcombine(m2_poisson_ecig_nic)))), 2)
+round(exp(cbind(coef(MIcombine(m3_poisson_ecig_nic)), confint(MIcombine(m3_poisson_ecig_nic)))), 2)
+round(exp(cbind(coef(MIcombine(m4_poisson_ecig_nic)), confint(MIcombine(m4_poisson_ecig_nic)))), 2)
+
+# Checking that estimates are on the same sample
+n1_snus <- nrow(m1_poisson_ecig_nic[[1]]$model[1])
+n2_snus <- m2_poisson_ecig_nic[[1]]$model[1]
+n3_snus <- m3_poisson_ecig_nic[[1]]$model[1]
+n4_snus <- m4_poisson_ecig_nic[[1]]$model[1] # n = 40413
+
+
+
+# E-cigarettes without nicotine
+table(finsotecc$ecig_nonic_status, useNA = "ifany")
+table(finsotecc$ecig_nonic_status, finsotecc$event_2doses, useNA = "ifany")
+
+## Crude model
+m1_poisson_ecig_no_nic <- with(des_final,
+                               svyglm(event_2doses ~ factor(ecig_nonic_status), 
+                                      design = des_final,
+                                      family = quasipoisson()))
+summary(MIcombine(m1_poisson_ecig_no_nic))
+
+## Adjusted for age and sex
+m2_poisson_ecig_no_nic <- with(des_final,
+                               svyglm(event_2doses ~ factor(ecig_nonic_status) + factor(sex) + 
+                                        pspline(age_cont), 
+                                      design = des_final, 
+                                      family = quasipoisson()))
+summary(MIcombine(m2_poisson_ecig_no_nic))
+
+## Adjusted for confounders
+m3_poisson_ecig_no_nic <- with(des_final,
+                               svyglm(event_2doses ~ factor(ecig_nonic_status) + factor(sex) + 
+                                        pspline(age_cont) + educ_tertiles + factor(maritalstatus_bin) + 
+                                        factor(mother_tongue) + factor(involvement_attend_j) +
+                                        factor(fs_shp_koodi), 
+                                      design = des_final, 
+                                      family = quasipoisson()))
+summary(MIcombine(m3_poisson_ecig_no_nic))
+
+## Adjusted for potential colliders
+m4_poisson_ecig_no_nic <- with(des_final,
+                               svyglm(event_2doses ~ factor(ecig_nonic_status) + factor(sex) + pspline(age_cont) + 
+                                        educ_tertiles + factor(maritalstatus_bin) + 
+                                        factor(mother_tongue) + factor(involvement_attend_j) + 
+                                        factor(fs_shp_koodi) +
+                                        event_confirmed, 
+                                      design = des_final, 
+                                      family = quasipoisson()))
+summary(MIcombine(m4_poisson_ecig_no_nic))
+
+#Obtains main estimates
+round(exp(cbind(coef(MIcombine(m1_poisson_ecig_no_nic)), confint(MIcombine(m1_poisson_ecig_no_nic)))), 2)
+round(exp(cbind(coef(MIcombine(m2_poisson_ecig_no_nic)), confint(MIcombine(m2_poisson_ecig_no_nic)))), 2)
+round(exp(cbind(coef(MIcombine(m3_poisson_ecig_no_nic)), confint(MIcombine(m3_poisson_ecig_no_nic)))), 2)
+round(exp(cbind(coef(MIcombine(m4_poisson_ecig_no_nic)), confint(MIcombine(m4_poisson_ecig_no_nic)))), 2)
+
+# Checking that estimates are on the same sample
+n1_snus <- nrow(m1_poisson_ecig_no_nic[[1]]$model[1])
+n2_snus <- m2_poisson_ecig_no_nic[[1]]$model[1]
+n3_snus <- m3_poisson_ecig_no_nic[[1]]$model[1]
+n4_snus <- m4_poisson_ecig_no_nic[[1]]$model[1] # n = 40413
+
+
+# NRT first column
+table(finsotecc$nrt_status, useNA = "ifany")
+table(finsotecc$nrt_status, finsotecc$event_2doses, useNA = "ifany")
+
+## Crude model
+m1_poisson_nrt <- with(des_final,
+                       svyglm(event_2doses ~ factor(nrt_status), 
+                              design = des_final, 
+                              family=quasipoisson()))
+summary(MIcombine(m1_poisson_nrt))
+
+## Adjusted for age and sex
+m2_poisson_nrt <- with(des_final,
+                       svyglm(event_2doses ~ factor(nrt_status) + factor(sex) + pspline(age_cont), 
+                              design = des_final, 
+                              family=quasipoisson()))
+summary(MIcombine(m2_poisson_nrt))
+
+## Adjusted for confounders
+m3_poisson_nrt <- with(des_final,
+                       svyglm(event_2doses ~ factor(nrt_status) + factor(sex) + pspline(age_cont) + 
+                                educ_tertiles + factor(maritalstatus_bin) + 
+                                factor(mother_tongue) + factor(involvement_attend_j) +
+                                factor(fs_shp_koodi), 
+                              design = des_final, 
+                              family = quasipoisson()))
+summary(MIcombine(m3_poisson_nrt))
+
+## Adjusted for potential colliders
+m4_poisson_nrt <- with(des_final, 
+                       svyglm(event_2doses ~ factor(nrt_status) + factor(sex) + pspline(age_cont) + 
+                                educ_tertiles + factor(maritalstatus_bin) + 
+                                factor(mother_tongue) + factor(involvement_attend_j) + 
+                                factor(fs_shp_koodi) + event_confirmed, 
+                              design = des_final, 
+                              family = quasipoisson()))
+summary(MIcombine(m4_poisson_nrt))
+
+#Obtains main estimates
+round(exp(cbind(coef(MIcombine(m1_poisson_nrt)), confint(MIcombine(m1_poisson_nrt)))), 2)
+round(exp(cbind(coef(MIcombine(m2_poisson_nrt)), confint(MIcombine(m2_poisson_nrt)))), 2)
+round(exp(cbind(coef(MIcombine(m3_poisson_nrt)), confint(MIcombine(m3_poisson_nrt)))), 2)
+round(exp(cbind(coef(MIcombine(m4_poisson_nrt)), confint(MIcombine(m4_poisson_nrt)))), 2)
+
+# Checking that estimates are on the same sample
+n1_snus <- nrow(m1_poisson_nrt[[1]]$model[1])
+n2_snus <- m2_poisson_nrt[[1]]$model[1]
+n3_snus <- m3_poisson_nrt[[1]]$model[1]
+n4_snus <- m4_poisson_nrt[[1]]$model[1] # n = 40413
 
