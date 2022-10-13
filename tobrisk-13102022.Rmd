@@ -719,7 +719,7 @@ des_final <- svydesign(id = ~1,
 ```
 
 
-## Smoking
+## Smoking - 2 doses
 
 ```{r smoke}
 # Smoking
@@ -785,9 +785,74 @@ n3_smok <- nrow(m3_poisson[[1]]$model[1])
 n4_smok <- nrow(m4_poisson[[1]]$model[1]) # n = 40413
 
 ```
+## Smoking - 1 dose
+```{r smoke1}
+# Smoking
+## Smoking first column
+## ??? Adjusted for infected person?
+table(finsotecc$smoking_status, useNA = "ifany")
+table(finsotecc$smoking_status, finsotecc$event_1dose, useNA = "ifany")
 
-## Snus
-```{r smus}
+## Crude model
+m1_poisson_1 <- with(des_final, svyglm(event_1dose ~ factor(smoking_status), 
+                                     family = quasipoisson()))
+summary(MIcombine(m1_poisson_1))
+
+## Adjusted for age and sex
+m2_poisson_1 <- with(des_final, svyglm(event_1dose ~ factor(smoking_status) + factor(sex) + pspline(age_cont), 
+                                     family = quasipoisson()))
+summary(MIcombine(m2_poisson_1))
+
+## Adjusted for confounders
+m3_poisson_1 <- with(des_final, svyglm(event_1dose ~ factor(smoking_status) + factor(sex) + pspline(age_cont) + 
+                                       factor(educ_tertiles) + factor(maritalstatus_bin) + 
+                                       factor(mother_tongue) + factor(involvement_attend_j) + factor(fs_shp_koodi), 
+                                     family = quasipoisson()))
+summary(MIcombine(m3_poisson_1))
+
+
+## Adjusted for COVID-19 cases (C1 (before 1st dose) and C2(between 1st and 2nd dose))
+### Adjusted for C1
+m4_poisson_1 <- with(des_final, svyglm(event_1dose ~ factor(smoking_status) + factor(sex) + pspline(age_cont) + 
+                                       factor(educ_tertiles) + factor(maritalstatus_bin) + 
+                                       factor(mother_tongue) + factor(involvement_attend_j) + 
+                                       factor(fs_shp_koodi) + factor(case_before1stdose), 
+                       family = quasipoisson()))
+summary(MIcombine(m4_poisson_1))
+
+### Adjusted for C2
+m5_poisson_1 <- with(des_final, svyglm(event_1dose ~ factor(smoking_status) + factor(sex) + pspline(age_cont) + 
+                                       factor(educ_tertiles) + factor(maritalstatus_bin) + 
+                                       factor(mother_tongue) + factor(involvement_attend_j) + 
+                                       factor(fs_shp_koodi) + factor(case_inbetween), 
+                       family = quasipoisson()))
+summary(MIcombine(m5_poisson_1))
+
+### Adjusted for both
+m6_poisson_1 <- with(des_final, svyglm(event_1dose ~ factor(smoking_status) + factor(sex) + pspline(age_cont) + 
+                                       factor(educ_tertiles) + factor(maritalstatus_bin) + 
+                                       factor(mother_tongue) + factor(involvement_attend_j) + 
+                                       factor(fs_shp_koodi) + factor(case_inbetween) + factor(case_before1stdose), 
+                       family = quasipoisson()))
+summary(MIcombine(m6_poisson_1))
+
+#Obtains main estimates
+round(exp(cbind(coef(MIcombine(m1_poisson_1)), confint(MIcombine(m1_poisson_1)))), 2)
+round(exp(cbind(coef(MIcombine(m2_poisson_1)), confint(MIcombine(m2_poisson_1)))), 2)
+round(exp(cbind(coef(MIcombine(m3_poisson_1)), confint(MIcombine(m3_poisson_1)))), 2)
+round(exp(cbind(coef(MIcombine(m4_poisson_1)), confint(MIcombine(m4_poisson_1)))), 2)
+round(exp(cbind(coef(MIcombine(m5_poisson_1)), confint(MIcombine(m5_poisson_1)))), 2)
+round(exp(cbind(coef(MIcombine(m6_poisson_1)), confint(MIcombine(m6_poisson_1)))), 2)
+
+n1_smok <- nrow(m1_poisson_1[[1]]$model[1])
+n2_smok <- nrow(m2_poisson_1[[1]]$model[1])
+n3_smok <- nrow(m3_poisson_1[[1]]$model[1])
+n4_smok <- nrow(m4_poisson_1[[1]]$model[1]) # n = 40413
+
+```
+
+## Snus - 2 doses
+```{r snus}
 # Snus first column
 table(finsotecc$snus_status, useNA = "ifany")
 table(finsotecc$snus_status, finsotecc$event_2doses, useNA = "ifany")
@@ -861,6 +926,83 @@ n1_snus <- m1_poisson_snus[[1]]$model[1]
 n2_snus <- m2_poisson_snus[[1]]$model[1]
 n3_snus <- m3_poisson_snus[[1]]$model[1]
 n4_snus <- m4_poisson_snus[[1]]$model[1] # n = 40413, as missing values imputed.
+
+```
+## Snus - 1 dose
+```{r snus1}
+# Snus first column
+table(finsotecc$snus_status, useNA = "ifany")
+table(finsotecc$snus_status, finsotecc$event_1dose, useNA = "ifany")
+
+## Crude model
+m1_poisson_snus_1 <- with(des_final, 
+                        svyglm(event_1dose ~ factor(snus_status), 
+                               design = des_final, 
+                               family = quasipoisson()))
+summary(MIcombine(m1_poisson_snus_1))
+
+## Adjusted for age and sex
+m2_poisson_snus_1 <- with(des_final,
+                        svyglm(event_1dose ~ factor(snus_status) + factor(sex) + pspline(age_cont), 
+                               design = des_final, 
+                               family = quasipoisson()))
+summary(MIcombine(m2_poisson_snus_1))
+
+## Adjusted for confounders
+m3_poisson_snus_1 <- with(des_final, 
+                        svyglm(event_1dose ~ factor(snus_status) + factor(sex) + pspline(age_cont) + 
+                                 educ_tertiles + factor(maritalstatus_bin) + 
+                                 factor(mother_tongue) + factor(involvement_attend_j) +
+                                 factor(fs_shp_koodi), 
+                               design = des_final, 
+                               family = quasipoisson()))
+summary(MIcombine(m3_poisson_snus_1))
+
+## Adjusted for COVID-19 cases (COVID-19 cases as a mediator)
+### Adjusted for C1
+m4_poisson_snus_1 <- with(des_final, 
+                        svyglm(event_1dose ~ factor(snus_status) + factor(sex) + pspline(age_cont) + 
+                                 educ_tertiles + factor(maritalstatus_bin) + 
+                                 factor(mother_tongue) + factor(involvement_attend_j) + 
+                                 factor(fs_shp_koodi) + factor(case_before1stdose), 
+                               design = des_final, 
+                               family = quasipoisson()))
+summary(MIcombine(m4_poisson_snus_1))
+
+### Adjusted for C2
+m5_poisson_snus_1 <- with(des_final, 
+                        svyglm(event_1dose ~ factor(snus_status) + factor(sex) + pspline(age_cont) + 
+                                 educ_tertiles + factor(maritalstatus_bin) + 
+                                 factor(mother_tongue) + factor(involvement_attend_j) + 
+                                 factor(fs_shp_koodi) + factor(case_inbetween), 
+                               design = des_final, 
+                               family = quasipoisson()))
+summary(MIcombine(m5_poisson_snus_1))
+
+### Adjusted for both
+m6_poisson_snus_1 <- with(des_final, 
+                        svyglm(event_1dose ~ factor(snus_status) + factor(sex) + pspline(age_cont) + 
+                                 educ_tertiles + factor(maritalstatus_bin) + 
+                                 factor(mother_tongue) + factor(involvement_attend_j) + 
+                                 factor(fs_shp_koodi) + factor(case_inbetween) + factor(case_before1stdose), 
+                               design = des_final, 
+                               family = quasipoisson()))
+summary(MIcombine(m6_poisson_snus_1))
+
+
+#Obtains main estimates
+round(exp(cbind(coef(MIcombine(m1_poisson_snus_1)), confint(MIcombine(m1_poisson_snus_1)))), 2)
+round(exp(cbind(coef(MIcombine(m2_poisson_snus_1)), confint(MIcombine(m2_poisson_snus_1)))), 2)
+round(exp(cbind(coef(MIcombine(m3_poisson_snus_1)), confint(MIcombine(m3_poisson_snus_1)))), 2)
+round(exp(cbind(coef(MIcombine(m4_poisson_snus_1)), confint(MIcombine(m4_poisson_snus_1)))), 2)
+round(exp(cbind(coef(MIcombine(m5_poisson_snus_1)), confint(MIcombine(m5_poisson_snus_1)))), 2)
+round(exp(cbind(coef(MIcombine(m6_poisson_snus_1)), confint(MIcombine(m6_poisson_snus_1)))), 2)
+
+# Checking that estimates are on the same sample
+n1_snus <- m1_poisson_snus_1[[1]]$model[1]
+n2_snus <- m2_poisson_snus_1[[1]]$model[1]
+n3_snus <- m3_poisson_snus_1[[1]]$model[1]
+n4_snus <- m4_poisson_snus_1[[1]]$model[1] # n = 40413, as missing values imputed.
 
 ```
 
