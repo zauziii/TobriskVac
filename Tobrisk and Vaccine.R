@@ -39,6 +39,8 @@ finsote2020_vaccination <- read_sas("~/mnt/groups4/Tobrisk_FinSote/Data and code
 finsote2018_brief <- finsote2018 %>%
   dplyr::select(ID, GUMM85ID, consent_reg, maritalstatus, educ_years, IKA2, 
                 involvement_attend_j, smoke_cur_never, smoke_altprod_snus, 
+                smoke_altprod_nic_ecig, smoke_altprod_non_nic_ecig, 
+                smoke_altprod_nic_substitute, smoke_altprod_recipe, smoke_altprod_other, 
                 Sukupuoli, kieliryhma, fs_shp_koodi, fs_shp_nimi_fi, rg_N1, w_analysis1, 
                 rg_stratum1, w_expansion1) %>%
   rename(rg_N_suomi = rg_N1) %>%
@@ -57,6 +59,7 @@ finsote2018_brief$Sukupuoli <- as.factor(finsote2018_brief$Sukupuoli)
 finsote2020_brief <- finsote2020 %>%
   dplyr::select(ID, GUMM85ID, maritalstatus, educ_years, IKA2,
                 involvement_attend_j, smoke_cur_never, smoke_altprod_snus, 
+                smoke_altprod_nic_ecig, smoke_altprod_non_nic_ecig, smoke_altprod_nic_substitute, 
                 sukupuoli, kieliryhma, fs_shp_koodi, rg_N_suomi, w_analysis_suomi, 
                 rg_stratum_suomi, w_expansion_suomi) %>%
   rename(Sukupuoli = sukupuoli) %>%
@@ -99,6 +102,23 @@ finsote1820$snus_status <-  recode_factor(finsote1820$snus_status,
                                           `2`="occasional", 
                                           `3`="former user", 
                                           `4`="never user")
+
+## E-cig with nicotine
+finsote1820$ecig_nic_status <- as.factor(finsote1820$smoke_altprod_nic_ecig)
+finsote1820$ecig_nic_status <-  recode_factor(finsote1820$ecig_nic_status,
+                                              `1`="daily user", `2`="occasional",
+                                              `3`="former user", `4`="never user")
+
+## E-cig without nicotine
+finsote1820$ecig_nonic_status <- as.factor(finsote1820$smoke_altprod_non_nic_ecig)
+finsote1820$ecig_nonic_status <-  recode_factor(finsote1820$ecig_nonic_status,
+                                                `1`="daily user", `2`="occasional",
+                                                `3`="former user", `4`="never user")
+
+## Nicotine replacement therapy 
+finsote1820$nrt_status <- as.factor(finsote1820$smoke_altprod_nic_substitute)
+finsote1820$nrt_status <-  recode_factor(finsote1820$nrt_status, `1`="daily user",
+                                         `2`="occasional", `3`="former user", `4`="never user")
 
 # Confounders
 ## Marital status. Convert to factor, create categorical levels
@@ -155,18 +175,15 @@ miss_var_summary(finsote1820) %>%
 finsote <- left_join(finsote1820, ttr2, by="GUMM85ID")
 
 ## Creating variable date
-finsote <- finsote %>%
-  mutate(end_date = tilastointipvm) %>%
-  mutate(end_date = as.Date(end_date)) %>%
-  mutate(tilastointipvm = as.Date(tilastointipvm))%>%
-  mutate(end_date = replace(end_date, is.na(tilastointipvm), "2021-09-23"))
+finsote <- finsote %>% 
+  mutate(start_date = as.Date("2020-02-01"))
 
-## Creates event variable
-finsote$Mikrobi
-finsote <- finsote %>%
-  mutate(event_confirmed = 0) %>%
-  mutate(event_confirmed = replace(event_confirmed, Mikrobi == "2439-98 Coronavirus", 1)) %>%
-  mutate(event_confirmed = replace(event_confirmed, Mikrobi == "NA", 1)) 
+# ## Creates event variable
+# finsote$Mikrobi
+# finsote <- finsote %>%
+#   mutate(event_confirmed = 0) %>%
+#   mutate(event_confirmed = replace(event_confirmed, Mikrobi == "2439-98 Coronavirus", 1)) %>%
+#   mutate(event_confirmed = replace(event_confirmed, Mikrobi == "NA", 1))
 
 # vaccination data cleaning is in another file.
 # vaccine2 data - change vaccine_date and arrange by id and vaccine_date
@@ -179,17 +196,58 @@ names(vaccine2)[names(vaccine2) == "gumm85id"] <- "GUMM85ID"
 # Creates a data frame for confirmed cases
 confirmed_cases <- data.frame(rokote_valmistenimi = "confirmed", vaccine_date = ttr2$tilastointipvm, GUMM85ID = ttr2$GUMM85ID)
 # Combines confirmed_cases with vaccine_date
-confirmed_timepoints <- plyr::rbind.fill(confirmed_cases, vaccine2) %>% 
+confirmed_timepoints_1 <- plyr::rbind.fill(confirmed_cases, vaccine2) %>% 
   arrange(GUMM85ID, vaccine_date) %>% 
   group_by(GUMM85ID) %>% 
-  filter(any(rokote_valmistenimi == "confirmed") && all(!is.na(vaccine_date))) %>% 
+  filter(any(rokote_valmistenimi == "confirmed") && all(!is.na(vaccine_date))) 
+
+confirmed_timepoints_2 <- plyr::rbind.fill(confirmed_cases, vaccine2) %>% 
+  arrange(GUMM85ID, vaccine_date) %>% 
+  group_by(GUMM85ID) %>% 
+  filter(any(rokote_valmistenimi == "confirmed") && any(is.na(vaccine_date)))%>%  # We cannot tell the order if date is missing
+  mutate(count = n())
+confirmed_timepoints_2 <- confirmed_timepoints_2[-c(14:15, 19:30),]
+
+confirmed_timepoints <- plyr::rbind.fill(confirmed_timepoints_1, confirmed_timepoints_2) %>% 
+  arrange(GUMM85ID, vaccine_date) %>% 
+  group_by(GUMM85ID) %>%  # We cannot tell the order if date is missing
   mutate(count = n()) %>% 
-  filter(count >= 2) %>% 
-  summarise(vaccine_ord = case_when(first(rokote_valmistenimi) == "confirmed" ~ 1,
-                                    last(rokote_valmistenimi) == "confrimed" ~ 3,
-                                    TRUE ~ 2)) 
-# There is no more cases left, like 45 for those at least 2 doses 
-#   and 126 left at least 1 doses.
+  subset(vaccine_date > as.Date("2020-02-01")) %>%   # Pandemic starts 
+  subset(count > 1) %>%   # Find out those both infected and vaccinated
+  summarise(
+    case_before1stdose = case_when(count > 2 & first(rokote_valmistenimi) == "confirmed" ~ 1,
+                                   TRUE ~ 0),
+    case_inbetween = case_when(count > 2 & (nth(rokote_valmistenimi, 2) == "confirmed") ~ 1,
+                               TRUE ~ 0),
+    count = count) %>% 
+  distinct()
+
+# In total, 126 infected people, have their vaccinated, the result of the sample (440-126=314), 
+#   they are infected, but no vaccination history in the registry
+nrow(confirmed_timepoints)  
+# 37 infected, before 1st dose
+table(confirmed_timepoints$case_before1stdose) 
+# 3 infected in between 1st & 2nd dose, those should have at least 2 doses
+table(confirmed_timepoints$case_inbetween)
+table(confirmed_timepoints$count)
+# There is no more cases left, like 45 infected people, have at least 2 doses
+#   and 126 left at least 1 doses
+
+# Merge confirmed_timepoints with finsote data
+finsote <- left_join(finsote, confirmed_timepoints, by = "GUMM85ID") %>% 
+  subset(select = -45)
+table(finsote$case_before1stdose)
+
+# Have 1 dose
+dose1 <- vaccine2 %>% 
+  group_by(GUMM85ID) %>% 
+  mutate(count = n(),
+         diff = difftime(vaccine_date, first(vaccine_date), units = "days"),
+         diff_days = as.numeric(diff, units = "days"), 
+         dose_nro = row_number(),
+         count = n(), 
+         vaccine1 = case_when(count >= 1 ~ 1,
+                              TRUE ~ 0)) 
 
 # Get those have at least 2 doses
 dose2 <- vaccine2 %>% 
@@ -201,25 +259,86 @@ dose2 <- vaccine2 %>%
          count = n(), 
          vaccine2 = case_when(count >= 2 ~ 1,
                               TRUE ~ 0)) 
+# Have 3 doses
+dose3 <- vaccine2 %>% 
+  group_by(GUMM85ID) %>% 
+  mutate(count = n(),
+         diff = difftime(vaccine_date, first(vaccine_date), units = "days"),
+         diff_days = as.numeric(diff, units = "days"), 
+         dose_nro = row_number(),
+         count = n(), 
+         vaccine3 = case_when(count >= 3 ~ 1,
+                              TRUE ~ 0)) 
+# 1: 8374, 2: 33906, 3: 306, 4: 32, 5:25, 6:6
+table(dose2$count)
+# Check if the one has 6 doses, reasonable
+dose2 %>% 
+  subset(count == 6)
+# Basically, it makes sense, he/she has 2nd dose (comirnaty) 31 days after 1st (spikevax), 3rd - 56 days (comirnaty), 4th - 79 days (vaxzevria)
+#   5th - 84 days (spikevax), 6th - 107 days (comirnaty)
+
+# Check if those have 5 doses make sense
+dose2 %>% 
+  subset(count == 5) %>% 
+  print(n = 25)
+# Some have their 2nd dose, few days after 1st, but it is another vaccine brand
+# One have his/her 2nd dose 4 days after the 1st, and it is the same brand.
+
+# Check when have 4 doses
+dose2 %>% 
+  subset(count == 4) %>% 
+  print(n = 32)
+# Look good as most have their 2nd dose, like after about 1 month
+
+# Get the average days 1st - 2nd
+interval1n2 <- dose2 %>% 
+  group_by(GUMM85ID) %>% 
+  subset(dose_nro == 2) %>% 
+  ungroup() %>% 
+  summarise(mean_days = mean(diff_days, na.rm = T))
+interval1n2
+
+interval2n3 <- dose2 %>% 
+  group_by(GUMM85ID) %>% 
+  subset(count >= 3) %>% 
+  summarise(int_days = difftime(nth(vaccine_date, 3), nth(vaccine_date, 2), units = "days"),
+            int_days = as.numeric(int_days)) %>% 
+  distinct() %>% 
+  ungroup() %>% 
+  summarise(mean_days = mean(int_days, na.rm = T))
+interval2n3
+
 # vaccine2 is those have at least 2 doses, but need to remove duplicated cases
-dose2.vac <- dose2 %>% 
-  summarise(GUMM85ID = GUMM85ID,
-            event_2doses = mean(vaccine2)) %>% 
+dose1.vac <- dose1 %>% 
+  summarise(event_1dose = vaccine1) %>% 
   distinct()
+dose2.vac <- dose2 %>% 
+  summarise(event_2doses = vaccine2) %>% 
+  distinct()
+dose3.vac <- dose3 %>% 
+  summarise(event_3doses = vaccine3) %>% 
+  distinct()
+
+dose_list <- list(dose1.vac, dose2.vac, dose3.vac)
+dose <- Reduce(function(x, y) merge(x, y, all=TRUE), dose_list, accumulate=FALSE)
 
 # Combine finsote data with dose2
 #  and if event_2dose is missing in the register, 
 #  then it should 0, which means they have not taken at least 2 doses of vaccine
-finsote_2D <- left_join(finsote, dose2.vac, by = "GUMM85ID") %>% 
-  replace_na(list(event_2doses = 0))
+finsote_2d <- left_join(finsote, dose, by = "GUMM85ID") %>% 
+  replace_na(list(event_2doses = 0, 
+                  case_before1stdose = 0,
+                  case_inbetween = 0,
+                  event_1dose = 0,
+                  event_3doses = 0))
 # event_2doses defined!
 
 # Now start analyzing
 # Exploring missing data 
 # There are 42935 participants
-finsote_missing <- finsote_2D %>% 
+finsote_missing <- finsote_2d %>% 
   dplyr::select(dataid, rg_N_suomi, w_analysis_suomi, rg_stratum_suomi, fs_shp_koodi, 
-                event_confirmed, event_2doses, age_cont, sex, 
+                event_before1stdose, event_before2nddose, event_inbetween, event_1dose, event_3doses, event_2doses, age_cont, sex, 
                 smoking_status, educ_tertiles, maritalstatus_bin, mother_tongue, 
                 involvement_attend_j) 
 finsote_missing %>%
@@ -251,7 +370,9 @@ table(finsote$mother_tongue, finsote$dataid)
 table(finsote$involvement_attend_j, finsote$dataid)
 
 ## Mediators
-table(finsote$event_confirmed, finsote$dataid)
+table(finsote$case_before1stdose, finsote$dataid)
+table(finsote$case_before2nddose, finsote$dataid)
+table(finsote$case_inbetween, finsote$dataid)
 
 #Ridgeplots for continuous variables
 ## Age
@@ -268,7 +389,7 @@ des <- svydesign(id = ~1,
                  fpc = ~rg_N_suomi, 
                  weights = ~w_analysis_suomi, 
                  strata =~rg_stratum_suomi, 
-                 data = finsote_2D)
+                 data = finsote_2d)
 
 # Age
 ## Age as a linear function
@@ -278,7 +399,8 @@ poisson_agelinear <- svyglm(event_2doses ~ factor(sex) + age_cont,
 summary(poisson_agelinear)
 
 ## Age as a penalised smoothing spline
-poisson_agespline <- svyglm(event_2doses ~ factor(sex) + pspline(age_cont), design=des,
+poisson_agespline <- svyglm(event_2doses ~ factor(sex) + pspline(age_cont), 
+                            design = des,
                             family = quasipoisson())
 summary(poisson_agespline)
 
@@ -287,16 +409,18 @@ round(ci.exp(poisson_agelinear), 4)
 round(ci.exp(poisson_agespline), 4)
 
 ## Likelihood ratio test
-anova(poisson_agelinear, poisson_agespline, method="Wald") #p=< 2.22e-16, better fit as a spline
+anova(poisson_agelinear, poisson_agespline, method = "Wald") #p=< 2.22e-16, better fit as a spline
 
 # 
-finsotecc <- finsote_2D %>% 
+finsotecc <- finsote_2d %>% 
   dplyr::select(rg_N_suomi, w_analysis_suomi, rg_stratum_suomi, dataid, fs_shp_koodi,
-                event_confirmed, event_2doses, age_cont, sex, smoking_status, snus_status, 
+                event_before1stdose, event_before2nddose, event_inbetween, event_1dose, event_2doses, event_3doses, age_cont, sex, smoking_status, snus_status,
+                ecig_nic_status, 
+                ecig_nonic_status, nrt_status, 
                 educ_tertiles, maritalstatus_bin, mother_tongue, 
-                involvement_attend_j, end_date) %>%
+                involvement_attend_j) %>%
   filter(complete.cases(rg_N_suomi, w_analysis_suomi, rg_stratum_suomi, fs_shp_koodi, 
-                        event_confirmed, event_2doses, age_cont, sex, educ_tertiles, maritalstatus_bin, mother_tongue, 
+                        event_before1stdose, event_before2nddose, event_inbetween, event_1dose, event_2doses, event_3doses, age_cont, sex, educ_tertiles, maritalstatus_bin, mother_tongue, 
                         involvement_attend_j)) # n = 40413
 miss_var_summary(finsotecc)
 
@@ -305,24 +429,43 @@ table(finsotecc$snus_status, useNA = "ifany")
 finsotecc$snus_status <- recode_factor(finsotecc$snus_status, "daily user" = "current user")
 finsotecc$snus_status <- recode_factor(finsotecc$snus_status, "occasional" = "current user")
 
+finsotecc$ecig_nic_status <- recode_factor(finsotecc$ecig_nic_status,
+                                           "daily user" = "current user")
+finsotecc$ecig_nic_status <- recode_factor(finsotecc$ecig_nic_status,
+                                           "occasional" = "current user")
+finsotecc$ecig_nonic_status <- recode_factor(finsotecc$ecig_nonic_status,
+                                             "daily user" = "current user")
+finsotecc$ecig_nonic_status <- recode_factor(finsotecc$ecig_nonic_status,
+                                             "occasional" = "current user")
+finsotecc$nrt_status <- recode_factor(finsotecc$nrt_status, "daily user" = "current user")
+finsotecc$nrt_status <- recode_factor(finsotecc$nrt_status, "occasional" = "current user")
+
 # Reference levels
 finsotecc <- within(finsotecc, smoking_status <- relevel(smoking_status, ref = 'never smoker'))
 finsotecc <- within(finsotecc, snus_status <- relevel(snus_status, ref = 'never user'))
+finsotecc <- within(finsotecc, ecig_nic_status <- relevel(ecig_nic_status, ref = 'never user'))
+finsotecc <- within(finsotecc, ecig_nonic_status <- relevel(ecig_nonic_status, ref = 'never user'))
+finsotecc <- within(finsotecc, nrt_status <- relevel(nrt_status, ref = 'never user'))
+
+# 
+finsotecc$fs_shp_koodi <- as.factor(finsotecc$fs_shp_koodi)
+# finsotecc$event_before1stdose <- as.factor(finsotecc$event_before1stdose)
+# finsotecc$event_before2nddose <- as.factor(finsotecc$event_before2nddose)
+# finsotecc$event_inbetween <- as.factor(finsotecc$event_inbetween)
 
 # Multiple imputation
 # mice use Polynomial Regression for multilevel variable
 # Setting up survey design (weights, strata and FPC)
-finsotecc_imp <- mice(finsotecc, m = 5, seed = 123, printFlag = F)
+finsotecc_imp <- mice(finsotecc, m = 5, seed = 100, printFlag = F) 
+ 
 # Check imputation convergence 
 #  5 imputations seem not enough, more are needed but take longer time, 
 #  we can try to increase imputations, when everything settled.
 plot(finsotecc_imp)
-# Plot for categorical variables
-propplot(finsotecc_imp)
 # missing values visualization
 matrixplot(finsotecc)
 aggr(finsotecc, prop = FALSE, numbers = TRUE)
-# Make it a survey.design objecet
+# Make it a survey.design object
 imp_list <- imputationList(lapply(1:finsotecc_imp$m, function(n) mice::complete(finsotecc_imp, action = n)))
 des_final <- svydesign(id = ~1, 
                        fpc = ~rg_N_suomi, 
@@ -332,13 +475,13 @@ des_final <- svydesign(id = ~1,
 
 
 # Table 1
-table(finsotecc$event_2doses, finsotecc$smoking_status)
+table(finsotecc$event_3doses, finsotecc$smoking_status)
 table(finsotecc$smoking_status)
 
-listVars <- c("event_2doses", "sex", "age_cont", "maritalstatus_bin", "educ_tertiles",
+listVars <- c("event_before1stdose", "event_before2nddose", "event_inbetween","event_1dose", "event_2doses", "event_3doses", "sex", "age_cont", "maritalstatus_bin", "educ_tertiles",
               "mother_tongue", "involvement_attend_j")
-catVars <- c("event_2doses", "sex", "maritalstatus_bin", "mother_tongue", "educ_tertiles")
-table1 <- svyCreateTableOne(listVars, strata=c("smoking_status"), factor=catVars,
+catVars <- c("event_before1stdose", "event_before2nddose", "event_inbetween","event_1dose", "event_2doses", "event_3doses", "sex", "maritalstatus_bin", "mother_tongue", "educ_tertiles")
+table1 <- svyCreateTableOne(listVars, strata=c("smoking_status", "dataid"), factor=catVars,
                             test=FALSE, data=des_final$designs[[1]])
 tab1 <- print(table1, printToggle=FALSE, nospaces=TRUE, format="p", contDigits=1)
 kable(tab1, format.args=list(digits=1, nsmall=1, format))
@@ -352,8 +495,8 @@ table(finsotecc$snus_status)
 listVars <- c("sex", "age_cont", "maritalstatus_bin", "educ_years", "mother_tongue",
               "involvement_attend_j", "bmi")
 catVars <- c("sex", "maritalstatus_bin", "mother_tongue")
-table1 <- svyCreateTableOne(listVars, strata=c("snus_status"), factor=catVars, 
-                            test=FALSE, data=des_final)
+table1 <- svyCreateTableOne(listVars, strata=c("snus_status", "dataid"), factor=catVars, 
+                            test=FALSE, data=des_final$designs[[1]])
 tab1 <- print(table1, printToggle=FALSE, nospaces=TRUE, format="p", contDigits=1)
 kable(tab1, format.args=list(digits=4, nsmall=2, format))
 
@@ -382,19 +525,38 @@ m3_poisson <- with(des_final, svyglm(event_2doses ~ factor(smoking_status) + fac
 summary(MIcombine(m3_poisson))
 
 
-## Adjusted for COVID-19 cases (COVID-19 cases as a mediator)
+## Adjusted for COVID-19 cases (C1 (before 1st dose) and C2(between 1st and 2nd dose))
+### Adjusted for C1
 m4_poisson <- with(des_final, svyglm(event_2doses ~ factor(smoking_status) + factor(sex) + pspline(age_cont) + 
                                        factor(educ_tertiles) + factor(maritalstatus_bin) + 
                                        factor(mother_tongue) + factor(involvement_attend_j) + 
-                                       factor(fs_shp_koodi) + event_confirmed, 
-                       family = quasipoisson()))
+                                       factor(fs_shp_koodi) + factor(case_before1stdose), 
+                                     family = quasipoisson()))
 summary(MIcombine(m4_poisson))
+
+### Adjusted for C2
+m5_poisson <- with(des_final, svyglm(event_2doses ~ factor(smoking_status) + factor(sex) + pspline(age_cont) + 
+                                       factor(educ_tertiles) + factor(maritalstatus_bin) + 
+                                       factor(mother_tongue) + factor(involvement_attend_j) + 
+                                       factor(fs_shp_koodi) + factor(case_inbetween), 
+                                     family = quasipoisson()))
+summary(MIcombine(m5_poisson))
+
+### Adjusted for both
+m6_poisson <- with(des_final, svyglm(event_2doses ~ factor(smoking_status) + factor(sex) + pspline(age_cont) + 
+                                       factor(educ_tertiles) + factor(maritalstatus_bin) + 
+                                       factor(mother_tongue) + factor(involvement_attend_j) + 
+                                       factor(fs_shp_koodi) + factor(case_inbetween) + factor(case_before1stdose), 
+                                     family = quasipoisson()))
+summary(MIcombine(m6_poisson))
 
 #Obtains main estimates
 round(exp(cbind(coef(MIcombine(m1_poisson)), confint(MIcombine(m1_poisson)))), 2)
 round(exp(cbind(coef(MIcombine(m2_poisson)), confint(MIcombine(m2_poisson)))), 2)
 round(exp(cbind(coef(MIcombine(m3_poisson)), confint(MIcombine(m3_poisson)))), 2)
 round(exp(cbind(coef(MIcombine(m4_poisson)), confint(MIcombine(m4_poisson)))), 2)
+round(exp(cbind(coef(MIcombine(m5_poisson)), confint(MIcombine(m5_poisson)))), 2)
+round(exp(cbind(coef(MIcombine(m6_poisson)), confint(MIcombine(m6_poisson)))), 2)
 
 n1_smok <- nrow(m1_poisson[[1]]$model[1])
 n2_smok <- nrow(m2_poisson[[1]]$model[1])
@@ -430,14 +592,35 @@ m3_poisson_snus <- with(des_final,
 summary(MIcombine(m3_poisson_snus))
 
 ## Adjusted for COVID-19 cases (COVID-19 cases as a mediator)
+### Adjusted for C1
 m4_poisson_snus <- with(des_final, 
                         svyglm(event_2doses ~ factor(snus_status) + factor(sex) + pspline(age_cont) + 
                                  educ_tertiles + factor(maritalstatus_bin) + 
                                  factor(mother_tongue) + factor(involvement_attend_j) + 
-                                 factor(fs_shp_koodi) + event_confirmed, 
+                                 factor(fs_shp_koodi) + factor(case_before1stdose), 
                                design = des_final, 
                                family = quasipoisson()))
 summary(MIcombine(m4_poisson_snus))
+
+### Adjusted for C2
+m5_poisson_snus <- with(des_final, 
+                        svyglm(event_2doses ~ factor(snus_status) + factor(sex) + pspline(age_cont) + 
+                                 educ_tertiles + factor(maritalstatus_bin) + 
+                                 factor(mother_tongue) + factor(involvement_attend_j) + 
+                                 factor(fs_shp_koodi) + factor(case_inbetween), 
+                               design = des_final, 
+                               family = quasipoisson()))
+summary(MIcombine(m5_poisson_snus))
+
+### Adjusted for both
+m6_poisson_snus <- with(des_final, 
+                        svyglm(event_2doses ~ factor(snus_status) + factor(sex) + pspline(age_cont) + 
+                                 educ_tertiles + factor(maritalstatus_bin) + 
+                                 factor(mother_tongue) + factor(involvement_attend_j) + 
+                                 factor(fs_shp_koodi) + factor(case_inbetween) + factor(case_before1stdose), 
+                               design = des_final, 
+                               family = quasipoisson()))
+summary(MIcombine(m6_poisson_snus))
 
 
 #Obtains main estimates
@@ -445,6 +628,8 @@ round(exp(cbind(coef(MIcombine(m1_poisson_snus)), confint(MIcombine(m1_poisson_s
 round(exp(cbind(coef(MIcombine(m2_poisson_snus)), confint(MIcombine(m2_poisson_snus)))), 2)
 round(exp(cbind(coef(MIcombine(m3_poisson_snus)), confint(MIcombine(m3_poisson_snus)))), 2)
 round(exp(cbind(coef(MIcombine(m4_poisson_snus)), confint(MIcombine(m4_poisson_snus)))), 2)
+round(exp(cbind(coef(MIcombine(m5_poisson_snus)), confint(MIcombine(m5_poisson_snus)))), 2)
+round(exp(cbind(coef(MIcombine(m6_poisson_snus)), confint(MIcombine(m6_poisson_snus)))), 2)
 
 # Checking that estimates are on the same sample
 n1_snus <- m1_poisson_snus[[1]]$model[1]
@@ -452,17 +637,4 @@ n2_snus <- m2_poisson_snus[[1]]$model[1]
 n3_snus <- m3_poisson_snus[[1]]$model[1]
 n4_snus <- m4_poisson_snus[[1]]$model[1] # n = 40413, as missing values imputed.
 
-
-
-# Sensitivity analyses
-table(finsotecc$event_2doses, finsotecc$smoking_status)
-table(finsotecc$event_2doses, finsotecc$dataid)
-finsotecc %>%
-  tabyl(smoking_status, event_2doses, dataid) %>%
-  kable(digits = 1, caption = "Events by smoking status and survey wave",
-        format = "html")
-
-survRate(Surv(tstart, tstop, endpt)~1, data=df)
-survRate(Surv(tstart, tstop, endpt)~smoking_status, data=df) 
-survRate(Surv(tstart, tstop, endpt)~snus_status, data=df)    
 
