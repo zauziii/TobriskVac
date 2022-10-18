@@ -164,6 +164,99 @@ vaccine <- vaccine[!duplicated(vaccine[ , c("rokote_eranro", "gumm85id")]), ]
 table(vaccine$rokote_valmistenimi)
 # comirnaty: 33890, janssen:1, spikevax: 4594, vaxzevria: 4068
 
+# Find those have missing in vaccine_date
+vaccine_datena <- vaccine %>% 
+  subset(is.na(vaccine_date))
+# Split by batch number
+split_datena <- split(vaccine_datena, f = vaccine_datena$rokote_eranro)
 
+# Get minimum date - some have the minimum date and some don't
+batch_list <- data.frame(rokote_eranro = paste(".*", names(split_datena), sep = ""))
+datena <- date_min <- data.frame()
+for (i in 1:118) {
+  datena <- vaccine %>% 
+    subset(grepl(batch_list[i, ], rokote_eranro)) %>% 
+    ungroup() %>% 
+    summarise(date_min = if(all(is.na(vaccine_date))) NA else min(vaccine_date, na.rm = TRUE))
+  date_min <- rbind(date_min, datena)
+}
+# Combine date_min with batch number
+date_min <- cbind(data.frame(rokote_eranro = names(split_datena)), date_min)
 
-  
+# Check if there are typo in the batch number - for those couldn't find the minimum date
+# Code used to find out the minimum date of the batch number
+# First find out how many cases are the same, if there is only one, try to searching by number.
+#  For example, LC0681, if searching by LC0681, it is the only case, but if by 0681, there are more cases,
+#  and it seems that it is a typo.
+vaccine %>% 
+  subset(grepl(".*FF6680", rokote_eranro)) 
+vaccine %>% 
+  subset(grepl(".*ABX3507", rokote_eranro)) %>% 
+  ungroup() %>% 
+  summarise(min = min(vaccine_date, na.rm = T))
+# List of batches and correct form 
+# 1831ET - ET1831 - 2021-03-02, 
+# 302338 - 3002338 - 2021-05-19
+# 2144003 - NA, or 214003 - 2021-06-28
+# ABC6096 could be ABV6096 - 2021-03-03
+# 30002546 - 3002546 - 2021-05-27, 
+# ABE0891 could be ABW0891 - 2021-03-30
+# 3003816 - 3003186 - 2021-07-01
+# No ABV9941, but ABW9941 - 2021-04-22
+# No ABW7764 but ABV7764 - 2021-04-06
+# EP1263 - EP2163 - 2021-02-16
+# NO EP6956, but ET6956 - 2021-04-20
+# ET1830 - NA
+# ET1931 - NA, suppose that 1830, 1931 both typo of 1831 use - 2021-03-02
+# EY3013 & 
+# EY3015 - 2021-04-27 (both 3013 and 3015 both one case, so both of them could be 3014)
+# EY3026 - NA (It could be EY3014 or EY3017)
+# FA4518 - FA4598 - 2021-03-26 
+# FE2256 - FE2296 - 2021-04-02
+# FF6680 - FF0680 - 2021-07-07
+# FFD4555, could be FD4555 - 2021-06-16
+# FV8736, FC8736 - 2021-02-20
+# GD1921 - FD1921 - 2021-06-03
+# LC0681 - FC0681 - 2021-04-16
+# 3003816 - 3003186 - 2021-07-01
+
+# Correct them
+date_min$date_min <- as.character(date_min$date_min)
+date_min <- date_min %>% 
+  mutate(date_min = case_when(rokote_eranro == "1831ET" ~ "2021-03-02",
+                              rokote_eranro == "302338" ~ "2021-05-19",
+                              rokote_eranro == "FE2256" ~ "2021-04-02",
+                              rokote_eranro == "FF6680" ~ "2021-07-07",
+                              rokote_eranro == "2144003" ~ "2021-06-28",
+                              rokote_eranro == "ABC6096" ~ "2021-03-03",
+                              rokote_eranro == "30002546" ~ "2021-05-27",
+                              rokote_eranro == "3003816" ~ "2021-07-01",
+                              rokote_eranro == "EP1263" ~ "2021-02-16",
+                              rokote_eranro == "ABE0891" ~ "2021-03-30",
+                              rokote_eranro == "ABV9941" ~ "2021-04-22",
+                              rokote_eranro == "ABW7764" ~ "2021-04-06",
+                              rokote_eranro == "ET1830" ~ "2021-03-02",
+                              rokote_eranro == "ET1931" ~ "2021-03-02",
+                              rokote_eranro == "EY3013" ~ "2021-04-27",
+                              rokote_eranro == "EY3015" ~ "2021-04-27",
+                              rokote_eranro == "EY3026" ~ "2021-04-27",
+                              rokote_eranro == "FA4518" ~ "2021-03-26",
+                              rokote_eranro == "EP6956" ~ "2021-04-20",
+                              rokote_eranro == "FFD4555" ~ "2021-06-16",
+                              rokote_eranro == "FV8736" ~ "2021-02-20",
+                              rokote_eranro == "GD1921" ~ "2021-06-03",
+                              rokote_eranro == "LC0681" ~ "2021-04-16", 
+                              rokote_eranro == "302338" ~ "2021-05-19",
+                              TRUE ~ date_min))
+# Match and replace
+vaccine_filldate <- left_join(vaccine_datena, date_min, by = "rokote_eranro") %>% 
+  subset(select = -7) %>% 
+  dplyr::rename(vaccine_date = date_min) %>% 
+  mutate(vaccine_date = ymd(vaccine_date))
+# Filter vaccine data - no missing in vaccine_date
+vaccine_dateok <- vaccine %>% 
+  subset(!is.na(vaccine_date))
+# Put it in the vaccine data (no missing in vaccine_date) and arrange by ID, date
+vaccine_final <- bind_rows(vaccine_filldate, vaccine_dateok) %>% 
+  arrange(gumm85id, vaccine_date)
+
