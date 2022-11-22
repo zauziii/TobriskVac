@@ -1,8 +1,8 @@
 ---
 title: "Tobrisk and Vaccine"
-subtitle: "Stratified Analysis and Multiplicative Models"
+subtitle: "Stratified Analysis and Multiplicative Models + Sensitity Analysis"
 author: "Zhi Zhou"
-date: '2022-11-04'
+date: '2022-11-22'
 output: 
   html_document: 
     toc: yes
@@ -485,6 +485,7 @@ finsote <- finsote %>%
 
 ```
 
+
 # Varibles
 
 Created event variables:
@@ -677,9 +678,9 @@ knitr::kable(tbl_case,
 
 ```{r combine&relevel, echo=FALSE}
 finsotecc <- finsote_dose %>% 
-  dplyr::select(rg_N_suomi, w_analysis_suomi, rg_stratum_suomi, dataid, fs_shp_koodi,
-                case_before1stdose_1, case_before1stdose_2, case_inbetween, event_1dose, event_2doses, event_3doses, age_cont, sex, smoking_status, snus_status,
-                ecig_nic_status, ecig_nonic_status, nrt_status, educ_tertiles, maritalstatus_bin, mother_tongue, involvement_attend_j) %>%
+  dplyr::select(rg_N_suomi, w_analysis_suomi, rg_stratum_suomi, dataid, fs_shp_koodi, GUMM85ID,
+                case_before1stdose_1, case_before1stdose_2, case_inbetween, event_1dose, event_2doses, event_3doses, age_cont, sex, smoking_status,
+                snus_status, ecig_nic_status, ecig_nonic_status, nrt_status, educ_tertiles, maritalstatus_bin, mother_tongue, involvement_attend_j) %>%
   filter(complete.cases(rg_N_suomi, w_analysis_suomi, rg_stratum_suomi, fs_shp_koodi, case_before1stdose_1, case_before1stdose_2, case_inbetween, event_1dose,
                         event_2doses, event_3doses, age_cont, sex, educ_tertiles, maritalstatus_bin, mother_tongue, involvement_attend_j)) # n = 40413
 # miss_var_summary(finsotecc)
@@ -937,17 +938,17 @@ knitr::kable(round(exp(cbind(coef(MIcombine(m4_smoking_1dose)), confint(MIcombin
 
 ```{r snus_2doses, echo=FALSE}
 ## Crude model
-m1_snus_2doses <- with(des_final, svyglm(event_2doses ~ factor(snus_status), 
+m1_snus_2doses <- with(subset(des_final, between(age_cont, 20, 74)), svyglm(event_2doses ~ factor(snus_status), 
                                      family = quasipoisson()))
 # summary(MIcombine(m1_snus_2doses))
 
 ## Adjusted for age and sex
-m2_snus_2doses <- with(des_final, svyglm(event_2doses ~ factor(snus_status) + factor(sex) + pspline(age_cont), 
+m2_snus_2doses <- with(subset(des_final, between(age_cont, 20, 74)), svyglm(event_2doses ~ factor(snus_status) + factor(sex) + pspline(age_cont), 
                                      family = quasipoisson()))
 # summary(MIcombine(m2_snus_2doses))
 
 ## Adjusted for confounders
-m3_snus_2doses <- with(des_final, svyglm(event_2doses ~ factor(snus_status) + factor(sex) + pspline(age_cont) + 
+m3_snus_2doses <- with(subset(des_final, between(age_cont, 20, 74)), svyglm(event_2doses ~ factor(snus_status) + factor(sex) + pspline(age_cont) + 
                                        factor(educ_tertiles) + factor(maritalstatus_bin) + 
                                        factor(mother_tongue) + factor(involvement_attend_j) + factor(fs_shp_koodi), 
                                      family = quasipoisson()))
@@ -956,7 +957,7 @@ m3_snus_2doses <- with(des_final, svyglm(event_2doses ~ factor(snus_status) + fa
 
 ## Adjusted for COVID-19 cases (C1 (before 1st dose) and C2(between 1st and 2nd dose))
 ### Adjusted for C1
-m4_snus_2doses <- with(des_final, svyglm(event_2doses ~ factor(snus_status) + factor(sex) + pspline(age_cont) + 
+m4_snus_2doses <- with(subset(des_final, between(age_cont, 20, 74)), svyglm(event_2doses ~ factor(snus_status) + factor(sex) + pspline(age_cont) + 
                                        factor(educ_tertiles) + factor(maritalstatus_bin) + 
                                        factor(mother_tongue) + factor(involvement_attend_j) + 
                                        factor(fs_shp_koodi) + factor(case_before1stdose_2), 
@@ -964,7 +965,7 @@ m4_snus_2doses <- with(des_final, svyglm(event_2doses ~ factor(snus_status) + fa
 # summary(MIcombine(m4_snus_2doses))
 
 ### Adjusted for C2
-m5_snus_2doses <- with(des_final, svyglm(event_2doses ~ factor(snus_status) + factor(sex) + pspline(age_cont) + 
+m5_snus_2doses <- with(subset(des_final, between(age_cont, 20, 74)), svyglm(event_2doses ~ factor(snus_status) + factor(sex) + pspline(age_cont) + 
                                        factor(educ_tertiles) + factor(maritalstatus_bin) + 
                                        factor(mother_tongue) + factor(involvement_attend_j) + 
                                        factor(fs_shp_koodi) + factor(case_inbetween), 
@@ -989,17 +990,17 @@ knitr::kable(round(exp(cbind(coef(MIcombine(m5_snus_2doses)), confint(MIcombine(
 
 ```{r snus_1dose, echo=FALSE}
 ## Crude model
-m1_snus_1dose <- with(des_final, svyglm(event_2doses ~ factor(snus_status), 
+m1_snus_1dose <- with(subset(des_final, between(age_cont, 20, 74)), svyglm(event_2doses ~ factor(snus_status), 
                                      family = quasipoisson()))
 # summary(MIcombine(m1_snus_1dose))
 
 ## Adjusted for age and sex
-m2_snus_1dose <- with(des_final, svyglm(event_2doses ~ factor(snus_status) + factor(sex) + pspline(age_cont), 
+m2_snus_1dose <- with(subset(des_final, between(age_cont, 20, 74)), svyglm(event_2doses ~ factor(snus_status) + factor(sex) + pspline(age_cont), 
                                      family = quasipoisson()))
 # summary(MIcombine(m2_snus_1dose))
 
 ## Adjusted for confounders
-m3_snus_1dose <- with(des_final, svyglm(event_2doses ~ factor(snus_status) + factor(sex) + pspline(age_cont) + 
+m3_snus_1dose <- with(subset(des_final, between(age_cont, 20, 74)), svyglm(event_2doses ~ factor(snus_status) + factor(sex) + pspline(age_cont) + 
                                        factor(educ_tertiles) + factor(maritalstatus_bin) + 
                                        factor(mother_tongue) + factor(involvement_attend_j) + factor(fs_shp_koodi), 
                                      family = quasipoisson()))
@@ -1008,7 +1009,7 @@ m3_snus_1dose <- with(des_final, svyglm(event_2doses ~ factor(snus_status) + fac
 
 ## Adjusted for COVID-19 cases (C1 (before 1st dose) and C2(between 1st and 2nd dose))
 ### Adjusted for C1
-m4_snus_1dose <- with(des_final, svyglm(event_2doses ~ factor(snus_status) + factor(sex) + pspline(age_cont) + 
+m4_snus_1dose <- with(subset(des_final, between(age_cont, 20, 74)), svyglm(event_2doses ~ factor(snus_status) + factor(sex) + pspline(age_cont) + 
                                        factor(educ_tertiles) + factor(maritalstatus_bin) + 
                                        factor(mother_tongue) + factor(involvement_attend_j) + 
                                        factor(fs_shp_koodi) + factor(case_before1stdose_2), 
@@ -1340,29 +1341,29 @@ testModels(m4_mm_smoke_1dose, m4_am_smoke_1dose, method = "D2")
 
 ```{r samm_snus_sex_2doses, echo=FALSE}
 ## Crude model
-m1_men_snus_2doses <- with(subset(des_final, sex == 1 & dataid == 2020), 
+m1_men_snus_2doses <- with(subset(des_final, between(age_cont, 20, 74) & sex == 1 & dataid == 2020), 
                            svyglm(event_2doses ~ factor(snus_status), 
                                   family = quasipoisson()))
 # summary(MIcombine(m1_men_snus_2doses))
 
-m1_women_snus_2doses <- with(subset(des_final, sex == 2 & dataid == 2020), 
+m1_women_snus_2doses <- with(subset(des_final, between(age_cont, 20, 74) & sex == 2 & dataid == 2020), 
                              svyglm(event_2doses ~ factor(snus_status), 
                                     family = quasipoisson()))
 
 
 ## Adjusted for age
-m2_men_snus_2doses <- with(subset(des_final, sex == 1 & dataid == 2020), 
+m2_men_snus_2doses <- with(subset(des_final, between(age_cont, 20, 74) & sex == 1 & dataid == 2020), 
                            svyglm(event_2doses ~ factor(snus_status) + pspline(age_cont), 
                                   family = quasipoisson()))
 # summary(MIcombine(m2_men_snus_2doses))
 
-m2_women_snus_2doses <- with(subset(des_final, sex == 2 & dataid == 2020), 
+m2_women_snus_2doses <- with(subset(des_final, between(age_cont, 20, 74) & sex == 2 & dataid == 2020), 
                              svyglm(event_2doses ~ factor(snus_status) + pspline(age_cont), 
                                     family = quasipoisson()))
 # summary(MIcombine(m2_women_snus_2doses))
 
 ## Adjusted for confounders
-m3_men_snus_2doses <- with(subset(des_final, sex == 1 & dataid == 2020), 
+m3_men_snus_2doses <- with(subset(des_final, between(age_cont, 20, 74) & sex == 1 & dataid == 2020), 
                            svyglm(event_2doses ~ factor(snus_status) + pspline(age_cont) + 
                                   factor(educ_tertiles) + factor(maritalstatus_bin) + 
                                   factor(mother_tongue) + factor(involvement_attend_j) + 
@@ -1370,7 +1371,7 @@ m3_men_snus_2doses <- with(subset(des_final, sex == 1 & dataid == 2020),
                                   family = quasipoisson()))
 # summary(MIcombine(m3_men_snus_2doses))
 
-m3_women_snus_2doses <- with(subset(des_final, sex == 2 & dataid == 2020), 
+m3_women_snus_2doses <- with(subset(des_final, between(age_cont, 20, 74) & sex == 2 & dataid == 2020), 
                             svyglm(event_2doses ~ factor(snus_status) + pspline(age_cont) + 
                                    factor(educ_tertiles) + factor(maritalstatus_bin) + 
                                    factor(mother_tongue) + factor(involvement_attend_j) + 
@@ -1379,7 +1380,7 @@ m3_women_snus_2doses <- with(subset(des_final, sex == 2 & dataid == 2020),
 # summary(MIcombine(m3_women_snus_2doses))
 
 # Adjusted for C1
-m4_men_snus_2doses <- with(subset(des_final, sex == 1 & dataid == 2020), 
+m4_men_snus_2doses <- with(subset(des_final, between(age_cont, 20, 74) & sex == 1 & dataid == 2020), 
                            svyglm(event_2doses ~ factor(snus_status) + pspline(age_cont) + 
                                   factor(educ_tertiles) + factor(maritalstatus_bin) + 
                                   factor(mother_tongue) + factor(involvement_attend_j) + 
@@ -1387,7 +1388,7 @@ m4_men_snus_2doses <- with(subset(des_final, sex == 1 & dataid == 2020),
                                   family = quasipoisson()))
 # summary(MIcombine(m4_men_snus_2doses))
 
-m4_women_snus_2doses <- with(subset(des_final, sex == 2 & dataid == 2020), 
+m4_women_snus_2doses <- with(subset(des_final, between(age_cont, 20, 74) & sex == 2 & dataid == 2020), 
                              svyglm(event_2doses ~ factor(snus_status) + pspline(age_cont) + 
                                     factor(educ_tertiles) + factor(maritalstatus_bin) + 
                                     factor(mother_tongue) + factor(involvement_attend_j) + 
@@ -1396,7 +1397,7 @@ m4_women_snus_2doses <- with(subset(des_final, sex == 2 & dataid == 2020),
 # summary(MIcombine(m4_women_snus_2doses))
 
 # Adjusted for C2
-m5_men_snus_2doses <- with(subset(des_final, sex == 1 & dataid == 2020), 
+m5_men_snus_2doses <- with(subset(des_final, between(age_cont, 20, 74) & sex == 1 & dataid == 2020), 
                            svyglm(event_2doses ~ factor(snus_status) + pspline(age_cont) + 
                                   factor(educ_tertiles) + factor(maritalstatus_bin) + 
                                   factor(mother_tongue) + factor(involvement_attend_j) + 
@@ -1404,7 +1405,7 @@ m5_men_snus_2doses <- with(subset(des_final, sex == 1 & dataid == 2020),
                                   family = quasipoisson()))
 # summary(MIcombine(m5_men_snus_2doses))
 
-m5_women_snus_2doses <- with(subset(des_final, sex == 2 & dataid == 2020), 
+m5_women_snus_2doses <- with(subset(des_final, between(age_cont, 20, 74) & sex == 2 & dataid == 2020), 
                              svyglm(event_2doses ~ factor(snus_status) + pspline(age_cont) + 
                                     factor(educ_tertiles) + factor(maritalstatus_bin) + 
                                     factor(mother_tongue) + factor(involvement_attend_j) + 
@@ -1460,7 +1461,7 @@ m2_mm_snus_2doses <- with(subset(des_final, dataid == 2020),
 testModels(m2_mm_snus_2doses, m2_am_snus_2doses, method = "D2")
 
 #
-m3_am_snus_2doses <- with(subset(des_final, dataid == 2020), 
+m3_am_snus_2doses <- with(subset(des_final, between(age_cont, 20, 74) & dataid == 2020), 
                             svyglm(event_2doses ~ factor(snus_status) + factor(sex) + pspline(age_cont) + 
                                    factor(educ_tertiles) + factor(maritalstatus_bin) + 
                                    factor(mother_tongue) + factor(involvement_attend_j) + 
@@ -1475,13 +1476,13 @@ m3_mm_snus_2doses <- with(subset(des_final, dataid == 2020),
 testModels(m3_mm_snus_2doses, m3_am_snus_2doses, method = "D2")
 
 # 
-m4_am_snus_2doses <- with(subset(des_final, dataid == 2020), 
+m4_am_snus_2doses <- with(subset(des_final, between(age_cont, 20, 74) & dataid == 2020), 
                             svyglm(event_2doses ~ factor(snus_status) + factor(sex) + pspline(age_cont) + 
                                    factor(educ_tertiles) + factor(maritalstatus_bin) + 
                                    factor(mother_tongue) + factor(involvement_attend_j) + 
                                    factor(fs_shp_koodi) + factor(case_before1stdose_2), 
                                    family = quasipoisson()))
-m4_mm_snus_2doses <- with(subset(des_final, dataid == 2020), 
+m4_mm_snus_2doses <- with(subset(des_final, between(age_cont, 20, 74) & dataid == 2020), 
                             svyglm(event_2doses ~ factor(snus_status) * factor(sex) + pspline(age_cont) + 
                                    factor(educ_tertiles) + factor(maritalstatus_bin) + 
                                    factor(mother_tongue) + factor(involvement_attend_j) + 
@@ -1490,13 +1491,13 @@ m4_mm_snus_2doses <- with(subset(des_final, dataid == 2020),
 testModels(m4_mm_snus_2doses, m4_am_snus_2doses, method = "D2")
 
 #
-m5_am_snus_2doses <- with(subset(des_final, dataid == 2020), 
+m5_am_snus_2doses <- with(subset(des_final, between(age_cont, 20, 74) & dataid == 2020), 
                             svyglm(event_2doses ~ factor(snus_status) + factor(sex) + pspline(age_cont) + 
                                    factor(educ_tertiles) + factor(maritalstatus_bin) + 
                                    factor(mother_tongue) + factor(involvement_attend_j) + 
                                    factor(fs_shp_koodi) + factor(case_inbetween), 
                                    family = quasipoisson()))
-m5_mm_snus_2doses <- with(subset(des_final, dataid == 2020), 
+m5_mm_snus_2doses <- with(subset(des_final, between(age_cont, 20, 74) & dataid == 2020), 
                             svyglm(event_2doses ~ factor(snus_status) * factor(sex) + pspline(age_cont) + 
                                    factor(educ_tertiles) + factor(maritalstatus_bin) + 
                                    factor(mother_tongue) + factor(involvement_attend_j) + 
@@ -1510,29 +1511,29 @@ testModels(m5_mm_snus_2doses, m5_am_snus_2doses, method = "D2")
 
 ```{r samm_snus_sex_1dose, echo=FALSE}
 ## Crude model
-m1_men_snus_1dose <- with(subset(des_final, sex == 1 & dataid == 2020), 
+m1_men_snus_1dose <- with(subset(des_final, between(age_cont, 20, 74) & sex == 1 & dataid == 2020), 
                             svyglm(event_1dose ~ factor(snus_status), 
                                    family = quasipoisson()))
 # summary(MIcombine(m1_men_snus_1dose))
 
-m1_women_snus_1dose <- with(subset(des_final, sex == 2 & dataid == 2020), 
+m1_women_snus_1dose <- with(subset(des_final, between(age_cont, 20, 74) & sex == 2 & dataid == 2020), 
                               svyglm(event_1dose ~ factor(snus_status), 
                                      family = quasipoisson()))
 
 
 ## Adjusted for age
-m2_men_snus_1dose <- with(subset(des_final, sex == 1 & dataid == 2020), 
+m2_men_snus_1dose <- with(subset(des_final, between(age_cont, 20, 74) & sex == 1 & dataid == 2020), 
                             svyglm(event_1dose ~ factor(snus_status) + pspline(age_cont), 
                                    family=quasipoisson()))
 # summary(MIcombine(m2_men_snus_1dose))
 
-m2_women_snus_1dose <- with(subset(des_final, sex == 2 & dataid == 2020), 
+m2_women_snus_1dose <- with(subset(des_final, between(age_cont, 20, 74) & sex == 2 & dataid == 2020), 
                               svyglm(event_1dose ~ factor(snus_status) + pspline(age_cont), 
                                      family = quasipoisson()))
 # summary(MIcombine(m2_women_snus_1dose))
 
 ## Adjusted for confounders
-m3_men_snus_1dose <- with(subset(des_final, sex == 1 & dataid == 2020), 
+m3_men_snus_1dose <- with(subset(des_final, between(age_cont, 20, 74) & sex == 1 & dataid == 2020), 
                             svyglm(event_1dose ~ factor(snus_status) + pspline(age_cont) + 
                                    factor(educ_tertiles) + factor(maritalstatus_bin) + 
                                    factor(mother_tongue) + factor(involvement_attend_j) + 
@@ -1540,7 +1541,7 @@ m3_men_snus_1dose <- with(subset(des_final, sex == 1 & dataid == 2020),
                                    family = quasipoisson()))
 # summary(MIcombine(m3_men_snus_1dose))
 
-m3_women_snus_1dose <- with(subset(des_final, sex == 2 & dataid == 2020), 
+m3_women_snus_1dose <- with(subset(des_final, between(age_cont, 20, 74) & sex == 2 & dataid == 2020), 
                               svyglm(event_1dose ~ factor(snus_status) + pspline(age_cont) + 
                                      factor(educ_tertiles) + factor(maritalstatus_bin) + 
                                      factor(mother_tongue) + factor(involvement_attend_j) + 
@@ -1549,7 +1550,7 @@ m3_women_snus_1dose <- with(subset(des_final, sex == 2 & dataid == 2020),
 # summary(MIcombine(m3_women_snus_1dose))
 
 # Adjusted for C1
-m4_men_snus_1dose <- with(subset(des_final, sex == 1 & dataid == 2020), 
+m4_men_snus_1dose <- with(subset(des_final, between(age_cont, 20, 74) & sex == 1 & dataid == 2020), 
                             svyglm(event_1dose ~ factor(snus_status) + pspline(age_cont) + 
                                    factor(educ_tertiles) + factor(maritalstatus_bin) + 
                                    factor(mother_tongue) + factor(involvement_attend_j) + 
@@ -1557,7 +1558,7 @@ m4_men_snus_1dose <- with(subset(des_final, sex == 1 & dataid == 2020),
                                    family = quasipoisson()))
 # summary(MIcombine(m4_men_snus_1dose))
 
-m4_women_snus_1dose <- with(subset(des_final, sex == 2 & dataid == 2020), 
+m4_women_snus_1dose <- with(subset(des_final, between(age_cont, 20, 74) & sex == 2 & dataid == 2020), 
                               svyglm(event_1dose ~ factor(snus_status) + pspline(age_cont) + 
                                      factor(educ_tertiles) + factor(maritalstatus_bin) + 
                                      factor(mother_tongue) + factor(involvement_attend_j) + 
@@ -1636,6 +1637,7 @@ testModels(m4_mm_snus_1dose, m4_am_snus_1dose, method = "D2")
 
 ```
 
+ 
 ## By education level
 
 Stratified data by sex and run main analyses again in each stratum. 
@@ -1961,73 +1963,73 @@ testModels(m4_mm_smoke_1dose, m4_am_smoke_1dose, method = "D2")
 
 ```{r samm_snus_edu_2doses, echo=FALSE}
 ## Crude model
-m1_lower_snus_2doses <- with(subset(des_final, educ_tertiles == "lower" & dataid == 2020), 
+m1_lower_snus_2doses <- with(subset(des_final, between(age_cont, 20, 74) & educ_tertiles == "lower" & dataid == 2020), 
                               svyglm(event_2doses ~ factor(snus_status), 
                                    family = quasipoisson()))
-m1_medium_snus_2doses <- with(subset(des_final, educ_tertiles == "medium" & dataid == 2020), 
+m1_medium_snus_2doses <- with(subset(des_final, between(age_cont, 20, 74) & educ_tertiles == "medium" & dataid == 2020), 
                                svyglm(event_2doses ~ factor(snus_status), 
                                      family = quasipoisson()))
-m1_high_snus_2doses <- with(subset(des_final, educ_tertiles == "high" & dataid == 2020), 
+m1_high_snus_2doses <- with(subset(des_final, between(age_cont, 20, 74) & educ_tertiles == "high" & dataid == 2020), 
                                svyglm(event_2doses ~ factor(snus_status), 
                                      family = quasipoisson()))
 
 ## Adjusted for age
-m2_lower_snus_2doses <- with(subset(des_final, educ_tertiles == "lower" & dataid == 2020), 
+m2_lower_snus_2doses <- with(subset(des_final, between(age_cont, 20, 74) & educ_tertiles == "lower" & dataid == 2020), 
                               svyglm(event_2doses ~ factor(snus_status) + pspline(age_cont), 
                                    family = quasipoisson()))
-m2_medium_snus_2doses <- with(subset(des_final, educ_tertiles == "medium" & dataid == 2020), 
+m2_medium_snus_2doses <- with(subset(des_final, between(age_cont, 20, 74) & educ_tertiles == "medium" & dataid == 2020), 
                                svyglm(event_2doses ~ factor(snus_status) + pspline(age_cont), 
                                      family = quasipoisson()))
-m2_high_snus_2doses <- with(subset(des_final, educ_tertiles == "high" & dataid == 2020), 
+m2_high_snus_2doses <- with(subset(des_final, between(age_cont, 20, 74) & educ_tertiles == "high" & dataid == 2020), 
                                svyglm(event_2doses ~ factor(snus_status) + pspline(age_cont), 
                                      family = quasipoisson()))
 
 ## Adjusted for confounders
-m3_lower_snus_2doses <- with(subset(des_final, educ_tertiles == "lower" & dataid == 2020), 
+m3_lower_snus_2doses <- with(subset(des_final, between(age_cont, 20, 74) & educ_tertiles == "lower" & dataid == 2020), 
                               svyglm(event_2doses ~ factor(snus_status) + pspline(age_cont) + factor(maritalstatus_bin) + 
                                      factor(mother_tongue) + factor(involvement_attend_j) + 
                                      factor(fs_shp_koodi), 
                                      family = quasipoisson()))
-m3_medium_snus_2doses <- with(subset(des_final, educ_tertiles == "medium" & dataid == 2020), 
+m3_medium_snus_2doses <- with(subset(des_final, between(age_cont, 20, 74) & educ_tertiles == "medium" & dataid == 2020), 
                                svyglm(event_2doses ~ factor(snus_status) + pspline(age_cont) + factor(maritalstatus_bin) + 
                                       factor(mother_tongue) + factor(involvement_attend_j) + 
                                       factor(fs_shp_koodi), 
                                       family = quasipoisson()))
-m3_high_snus_2doses <- with(subset(des_final, educ_tertiles == "high" & dataid == 2020), 
+m3_high_snus_2doses <- with(subset(des_final, between(age_cont, 20, 74) & educ_tertiles == "high" & dataid == 2020), 
                                svyglm(event_2doses ~ factor(snus_status) + pspline(age_cont) + factor(maritalstatus_bin) + 
                                       factor(mother_tongue) + factor(involvement_attend_j) + 
                                       factor(fs_shp_koodi), 
                                       family = quasipoisson()))
 
 # Adjusted for C1
-m4_lower_snus_2doses <- with(subset(des_final, educ_tertiles == "lower" & dataid == 2020), 
+m4_lower_snus_2doses <- with(subset(des_final, between(age_cont, 20, 74) & educ_tertiles == "lower" & dataid == 2020), 
                               svyglm(event_2doses ~ factor(snus_status) + pspline(age_cont) + factor(maritalstatus_bin) + 
                                      factor(mother_tongue) + factor(involvement_attend_j) + 
                                      factor(fs_shp_koodi) + factor(case_before1stdose_2), 
                                      family = quasipoisson()))
-m4_medium_snus_2doses <- with(subset(des_final, educ_tertiles == "medium" & dataid == 2020), 
+m4_medium_snus_2doses <- with(subset(des_final, between(age_cont, 20, 74) & educ_tertiles == "medium" & dataid == 2020), 
                                svyglm(event_2doses ~ factor(snus_status) + pspline(age_cont) + factor(maritalstatus_bin) + 
                                       factor(mother_tongue) + factor(involvement_attend_j) + 
                                       factor(fs_shp_koodi) + factor(case_before1stdose_2), 
                                       family = quasipoisson()))
-m4_high_snus_2doses <- with(subset(des_final, educ_tertiles == "high" & dataid == 2020), 
+m4_high_snus_2doses <- with(subset(des_final, between(age_cont, 20, 74) & educ_tertiles == "high" & dataid == 2020), 
                                svyglm(event_2doses ~ factor(snus_status) + pspline(age_cont) + factor(maritalstatus_bin) + 
                                       factor(mother_tongue) + factor(involvement_attend_j) + 
                                       factor(fs_shp_koodi) + factor(case_before1stdose_2), 
                                       family = quasipoisson()))
 
 # Adjusted for C2
-m5_lower_snus_2doses <- with(subset(des_final, educ_tertiles == "lower" & dataid == 2020), 
+m5_lower_snus_2doses <- with(subset(des_final, between(age_cont, 20, 74) & educ_tertiles == "lower" & dataid == 2020), 
                               svyglm(event_2doses ~ factor(snus_status) + pspline(age_cont) + factor(maritalstatus_bin) + 
                                      factor(mother_tongue) + factor(involvement_attend_j) + 
                                      factor(fs_shp_koodi) + case_inbetween, 
                                      family = quasipoisson()))
-m5_medium_snus_2doses <- with(subset(des_final, educ_tertiles == "medium" & dataid == 2020), 
+m5_medium_snus_2doses <- with(subset(des_final, between(age_cont, 20, 74) & educ_tertiles == "medium" & dataid == 2020), 
                                svyglm(event_2doses ~ factor(snus_status) + pspline(age_cont) + factor(maritalstatus_bin) + 
                                       factor(mother_tongue) + factor(involvement_attend_j) + 
                                       factor(fs_shp_koodi) + case_inbetween, 
                                       family = quasipoisson()))
-m5_high_snus_2doses <- with(subset(des_final, educ_tertiles == "high" & dataid == 2020), 
+m5_high_snus_2doses <- with(subset(des_final, between(age_cont, 20, 74) & educ_tertiles == "high" & dataid == 2020), 
                                svyglm(event_2doses ~ factor(snus_status) + pspline(age_cont) + factor(maritalstatus_bin) + 
                                       factor(mother_tongue) + factor(involvement_attend_j) + 
                                       factor(fs_shp_koodi) + case_inbetween, 
@@ -2079,24 +2081,15 @@ kables(list(knitr::kable(round(exp(cbind(coef(MIcombine(m5_lower_snus_2doses)), 
   caption = "M5: Adjusted for C2") %>% 
   kable_classic()
 
-# Multiplicative models 
-# Adjust sex and age
-m2_am_snus_2doses <- with(subset(des_final, dataid == 2020), 
-                            svyglm(event_2doses ~ factor(snus_status) + factor(sex) + pspline(age_cont) + factor(educ_tertiles), 
-                                   family = quasipoisson()))
-m2_mm_snus_2doses <- with(subset(des_final, dataid == 2020), 
-                            svyglm(event_2doses ~ factor(snus_status) * factor(educ_tertiles) + pspline(age_cont) + factor(sex) , 
-                                   family = quasipoisson()))
-testModels(m2_mm_snus_2doses, m2_am_snus_2doses, method = "D2")
-
+# Multiplicative models
 # Adjust confounders
-m3_am_snus_2doses <- with(subset(des_final, dataid == 2020), 
+m3_am_snus_2doses <- with(subset(des_final, between(age_cont, 20, 74) & dataid == 2020), 
                             svyglm(event_2doses ~ factor(snus_status) + factor(sex) + pspline(age_cont) + 
                                    factor(educ_tertiles) + factor(maritalstatus_bin) + 
                                    factor(mother_tongue) + factor(involvement_attend_j) + 
                                    factor(fs_shp_koodi), 
                                    family = quasipoisson()))
-m3_mm_snus_2doses <- with(subset(des_final, dataid == 2020), 
+m3_mm_snus_2doses <- with(subset(des_final, between(age_cont, 20, 74) & dataid == 2020), 
                             svyglm(event_2doses ~ factor(snus_status) * factor(educ_tertiles) + pspline(age_cont) + 
                                    factor(sex) + factor(maritalstatus_bin) + 
                                    factor(mother_tongue) + factor(involvement_attend_j) + 
@@ -2105,13 +2098,13 @@ m3_mm_snus_2doses <- with(subset(des_final, dataid == 2020),
 testModels(m3_mm_snus_2doses, m3_am_snus_2doses, method = "D2")
 
 # Adjust C1
-m4_am_snus_2doses <- with(subset(des_final, dataid == 2020), 
+m4_am_snus_2doses <- with(subset(des_final, between(age_cont, 20, 74) & dataid == 2020), 
                             svyglm(event_2doses ~ factor(snus_status) + factor(sex) + pspline(age_cont) + 
                                    factor(educ_tertiles) + factor(maritalstatus_bin) + 
                                    factor(mother_tongue) + factor(involvement_attend_j) + 
                                    factor(fs_shp_koodi) + factor(case_before1stdose_2), 
                                    family = quasipoisson()))
-m4_mm_snus_2doses <- with(subset(des_final, dataid == 2020), 
+m4_mm_snus_2doses <- with(subset(des_final, between(age_cont, 20, 74) & dataid == 2020), 
                             svyglm(event_2doses ~ factor(snus_status) * factor(educ_tertiles) + pspline(age_cont) + 
                                    factor(sex) + factor(maritalstatus_bin) + 
                                    factor(mother_tongue) + factor(involvement_attend_j) + 
@@ -2120,13 +2113,13 @@ m4_mm_snus_2doses <- with(subset(des_final, dataid == 2020),
 testModels(m4_mm_snus_2doses, m4_am_snus_2doses, method = "D2")
 
 # Adjust C2
-m5_am_snus_2doses <- with(subset(des_final, dataid == 2020), 
+m5_am_snus_2doses <- with(subset(des_final, between(age_cont, 20, 74) & dataid == 2020), 
                             svyglm(event_2doses ~ factor(snus_status) + factor(sex) + pspline(age_cont) + 
                                    factor(educ_tertiles) + factor(maritalstatus_bin) + 
                                    factor(mother_tongue) + factor(involvement_attend_j) + 
                                    factor(fs_shp_koodi) + factor(case_inbetween), 
                                    family = quasipoisson()))
-m5_mm_snus_2doses <- with(subset(des_final, dataid == 2020), 
+m5_mm_snus_2doses <- with(subset(des_final, between(age_cont, 20, 74) & dataid == 2020), 
                             svyglm(event_2doses ~ factor(snus_status) * factor(educ_tertiles) + pspline(age_cont) + 
                                    factor(sex) + factor(maritalstatus_bin) + 
                                    factor(mother_tongue) + factor(involvement_attend_j) + 
@@ -2151,49 +2144,49 @@ m1_high_snus_1dose <- with(subset(des_final, educ_tertiles == "high" & dataid ==
                                      family = quasipoisson()))
 
 ## Adjusted for age
-m2_lower_snus_1dose <- with(subset(des_final, educ_tertiles == "lower" & dataid == 2020), 
+m2_lower_snus_1dose <- with(subset(des_final, between(age_cont, 20, 74) & educ_tertiles == "lower" & dataid == 2020), 
                               svyglm(event_1dose ~ factor(snus_status) + pspline(age_cont), 
                                    family = quasipoisson()))
-m2_medium_snus_1dose <- with(subset(des_final, educ_tertiles == "medium" & dataid == 2020), 
+m2_medium_snus_1dose <- with(subset(des_final, between(age_cont, 20, 74) & educ_tertiles == "medium" & dataid == 2020), 
                                svyglm(event_1dose ~ factor(snus_status) + pspline(age_cont), 
                                      family = quasipoisson()))
-m2_high_snus_1dose <- with(subset(des_final, educ_tertiles == "high" & dataid == 2020), 
+m2_high_snus_1dose <- with(subset(des_final, between(age_cont, 20, 74) & educ_tertiles == "high" & dataid == 2020), 
                                svyglm(event_1dose ~ factor(snus_status) + pspline(age_cont), 
                                      family = quasipoisson()))
 
 ## Adjusted for confounders
-m3_lower_snus_1dose <- with(subset(des_final, educ_tertiles == "lower" & dataid == 2020), 
+m3_lower_snus_1dose <- with(subset(des_final, between(age_cont, 20, 74) & educ_tertiles == "lower" & dataid == 2020), 
                               svyglm(event_1dose ~ factor(snus_status) + pspline(age_cont) + factor(maritalstatus_bin) + 
                                      factor(mother_tongue) + factor(involvement_attend_j) + 
                                      factor(fs_shp_koodi), 
                                      family = quasipoisson()))
-m3_medium_snus_1dose <- with(subset(des_final, educ_tertiles == "medium" & dataid == 2020), 
+m3_medium_snus_1dose <- with(subset(des_final, between(age_cont, 20, 74) & educ_tertiles == "medium" & dataid == 2020), 
                                svyglm(event_1dose ~ factor(snus_status) + pspline(age_cont) + factor(maritalstatus_bin) + 
                                       factor(mother_tongue) + factor(involvement_attend_j) + 
                                       factor(fs_shp_koodi), 
                                       family = quasipoisson()))
-m3_high_snus_1dose <- with(subset(des_final, educ_tertiles == "high" & dataid == 2020), 
+m3_high_snus_1dose <- with(subset(des_final, between(age_cont, 20, 74) & educ_tertiles == "high" & dataid == 2020), 
                                svyglm(event_1dose ~ factor(snus_status) + pspline(age_cont) + factor(maritalstatus_bin) + 
                                       factor(mother_tongue) + factor(involvement_attend_j) + 
                                       factor(fs_shp_koodi), 
                                       family = quasipoisson()))
 
 # Adjusted for C1
-m4_lower_snus_1dose <- with(subset(des_final, educ_tertiles == "lower" & dataid == 2020), 
+m4_lower_snus_1dose <- with(subset(des_final, between(age_cont, 20, 74) & educ_tertiles == "lower" & dataid == 2020), 
                               svyglm(event_1dose ~ factor(snus_status) + pspline(age_cont) + factor(maritalstatus_bin) + 
                                      factor(mother_tongue) + factor(involvement_attend_j) + 
                                      factor(fs_shp_koodi) + factor(case_before1stdose_2), 
                                      family = quasipoisson()))
-m4_medium_snus_1dose <- with(subset(des_final, educ_tertiles == "medium" & dataid == 2020), 
+m4_medium_snus_1dose <- with(subset(des_final, between(age_cont, 20, 74) & educ_tertiles == "medium" & dataid == 2020), 
                                svyglm(event_1dose ~ factor(snus_status) + pspline(age_cont) + factor(maritalstatus_bin) + 
                                       factor(mother_tongue) + factor(involvement_attend_j) + 
                                       factor(fs_shp_koodi) + factor(case_before1stdose_2), 
                                       family = quasipoisson()))
-m4_high_snus_1dose <- with(subset(des_final, educ_tertiles == "high" & dataid == 2020), 
-                               svyglm(event_1dose ~ factor(snus_status) + pspline(age_cont) + factor(maritalstatus_bin) + 
-                                      factor(mother_tongue) + factor(involvement_attend_j) + 
-                                      factor(fs_shp_koodi) + factor(case_before1stdose_2), 
-                                      family = quasipoisson()))
+m4_high_snus_1dose <- with(subset(des_final, between(age_cont, 20, 74) & educ_tertiles == "high" & dataid == 2020), 
+                           svyglm(event_1dose ~ factor(snus_status) + pspline(age_cont) + factor(maritalstatus_bin) + 
+                                    factor(mother_tongue) + factor(involvement_attend_j) + 
+                                    factor(fs_shp_koodi) + factor(case_before1stdose_2), 
+                                  family = quasipoisson()))
 
 #Obtains main estimates
 kables(list(knitr::kable(round(exp(cbind(coef(MIcombine(m1_lower_snus_1dose)), confint(MIcombine(m1_lower_snus_1dose)))), 2)[2:3, ], 
@@ -2233,45 +2226,1066 @@ kables(list(knitr::kable(round(exp(cbind(coef(MIcombine(m4_lower_snus_1dose)), c
   kable_classic()
 
 # Multiplicative models 
-# Adjust sex and age
-m2_am_snus_1dose <- with(subset(des_final, dataid == 2020), 
-                            svyglm(event_1dose ~ factor(snus_status) + factor(sex) + pspline(age_cont) + factor(educ_tertiles), 
-                                   family = quasipoisson()))
-m2_mm_snus_1dose <- with(subset(des_final, dataid == 2020), 
-                            svyglm(event_1dose ~ factor(snus_status) * factor(educ_tertiles) + pspline(age_cont) + factor(sex) , 
-                                   family = quasipoisson()))
-testModels(m2_mm_snus_1dose, m2_am_snus_1dose, method = "D2")
-
 # Adjust confounders
-m3_am_snus_1dose <- with(subset(des_final, dataid == 2020), 
+m3_am_snus_1dose <- with(subset(des_final, between(age_cont, 20, 74) & dataid == 2020), 
                             svyglm(event_1dose ~ factor(snus_status) + factor(sex) + pspline(age_cont) + 
-                                   factor(educ_tertiles) + factor(maritalstatus_bin) + 
-                                   factor(mother_tongue) + factor(involvement_attend_j) + 
-                                   factor(fs_shp_koodi), 
+                                     factor(educ_tertiles) + factor(maritalstatus_bin) + 
+                                     factor(mother_tongue) + factor(involvement_attend_j) + 
+                                     factor(fs_shp_koodi), 
                                    family = quasipoisson()))
-m3_mm_snus_1dose <- with(subset(des_final, dataid == 2020), 
+m3_mm_snus_1dose <- with(subset(des_final, between(age_cont, 20, 74) & dataid == 2020), 
                             svyglm(event_1dose ~ factor(snus_status) * factor(educ_tertiles) + pspline(age_cont) + 
-                                   factor(sex) + factor(maritalstatus_bin) + 
-                                   factor(mother_tongue) + factor(involvement_attend_j) + 
-                                   factor(fs_shp_koodi), 
+                                     factor(sex) + factor(maritalstatus_bin) + 
+                                     factor(mother_tongue) + factor(involvement_attend_j) + 
+                                     factor(fs_shp_koodi), 
                                    family = quasipoisson()))
 testModels(m3_mm_snus_1dose, m3_am_snus_1dose, method = "D2")
 
 # Adjust C1
-m4_am_snus_1dose <- with(subset(des_final, dataid == 2020), 
+m4_am_snus_1dose <- with(subset(des_final, between(age_cont, 20, 74) & dataid == 2020), 
                             svyglm(event_1dose ~ factor(snus_status) + factor(sex) + pspline(age_cont) + 
-                                   factor(educ_tertiles) + factor(maritalstatus_bin) + 
-                                   factor(mother_tongue) + factor(involvement_attend_j) + 
-                                   factor(fs_shp_koodi) + factor(case_before1stdose_2), 
+                                     factor(educ_tertiles) + factor(maritalstatus_bin) + 
+                                     factor(mother_tongue) + factor(involvement_attend_j) + 
+                                     factor(fs_shp_koodi) + factor(case_before1stdose_2), 
                                    family = quasipoisson()))
-m4_mm_snus_1dose <- with(subset(des_final, dataid == 2020), 
+m4_mm_snus_1dose <- with(subset(des_final, between(age_cont, 20, 74) & dataid == 2020), 
                             svyglm(event_1dose ~ factor(snus_status) * factor(educ_tertiles) + pspline(age_cont) + 
-                                   factor(sex) + factor(maritalstatus_bin) + 
-                                   factor(mother_tongue) + factor(involvement_attend_j) + 
-                                   factor(fs_shp_koodi) + factor(case_before1stdose_2), 
+                                     factor(sex) + factor(maritalstatus_bin) + 
+                                     factor(mother_tongue) + factor(involvement_attend_j) + 
+                                     factor(fs_shp_koodi) + factor(case_before1stdose_2), 
                                    family = quasipoisson()))
 testModels(m4_mm_snus_1dose, m4_am_snus_1dose, method = "D2")
 
 ```
 
+
 ## By age
+
+For age, we have categorized age before as 20-39, 40-59 and 60+ for smoking and 20-39, 40-59 and 60-74 for snus use.
+
+### Smoking - 2 doses
+```{r samm_smoke_age_2doses, echo=FALSE}
+## Crude model
+m1_2039_smoke_2doses <- with(subset(des_final, between(age_cont, 20, 39) & dataid == 2020), 
+                              svyglm(event_2doses ~ factor(smoking_status), 
+                                     family = quasipoisson()))
+m1_4059_smoke_2doses <- with(subset(des_final, between(age_cont, 40, 59) & dataid == 2020), 
+                               svyglm(event_2doses ~ factor(smoking_status), 
+                                      family = quasipoisson()))
+m1_60plus_smoke_2doses <- with(subset(des_final, age_cont >= 60 & dataid == 2020), 
+                               svyglm(event_2doses ~ factor(smoking_status), 
+                                      family = quasipoisson()))
+
+## Adjusted for sex and age
+m2_2039_smoke_2doses <- with(subset(des_final, between(age_cont, 20, 39) & dataid == 2020), 
+                              svyglm(event_2doses ~ factor(smoking_status) + factor(sex) + pspline(age_cont), 
+                                     family = quasipoisson()))
+m2_4059_smoke_2doses <- with(subset(des_final, between(age_cont, 40, 59) & dataid == 2020), 
+                               svyglm(event_2doses ~ factor(smoking_status) + factor(sex) + pspline(age_cont), 
+                                      family = quasipoisson()))
+m2_60plus_smoke_2doses <- with(subset(des_final, age_cont >= 60 & dataid == 2020), 
+                               svyglm(event_2doses ~ factor(smoking_status) + factor(sex) + pspline(age_cont), 
+                                      family = quasipoisson()))
+
+## Adjusted for confounders
+m3_2039_smoke_2doses <- with(subset(des_final, between(age_cont, 20, 39) & dataid == 2020), 
+                              svyglm(event_2doses ~ factor(smoking_status) + factor(sex) + pspline(age_cont) + 
+                                   factor(educ_tertiles) + factor(maritalstatus_bin) + 
+                                   factor(mother_tongue) + factor(involvement_attend_j) + 
+                                   factor(fs_shp_koodi), 
+                                     family = quasipoisson()))
+m3_4059_smoke_2doses <- with(subset(des_final, between(age_cont, 40, 59) & dataid == 2020), 
+                               svyglm(event_2doses ~ factor(smoking_status) + factor(sex) + pspline(age_cont) + 
+                                        factor(educ_tertiles) + factor(maritalstatus_bin) + 
+                                        factor(mother_tongue) + factor(involvement_attend_j) + 
+                                        factor(fs_shp_koodi), 
+                                      family = quasipoisson()))
+m3_60plus_smoke_2doses <- with(subset(des_final, age_cont >= 60 & dataid == 2020), 
+                               svyglm(event_2doses ~ factor(smoking_status) + factor(sex) + pspline(age_cont) + 
+                                        factor(educ_tertiles) + factor(maritalstatus_bin) + 
+                                        factor(mother_tongue) + factor(involvement_attend_j) + 
+                                        factor(fs_shp_koodi), 
+                                      family = quasipoisson()))
+
+## Adjusted for C1
+m4_2039_smoke_2doses <- with(subset(des_final, between(age_cont, 20, 39) & dataid == 2020), 
+                              svyglm(event_2doses ~ factor(smoking_status) + factor(sex) + pspline(age_cont) + 
+                                   factor(educ_tertiles) + factor(maritalstatus_bin) + 
+                                   factor(mother_tongue) + factor(involvement_attend_j) + 
+                                   factor(fs_shp_koodi) + factor(case_before1stdose_2), 
+                                     family = quasipoisson()))
+m4_4059_smoke_2doses <- with(subset(des_final, between(age_cont, 40, 59) & dataid == 2020), 
+                               svyglm(event_2doses ~ factor(smoking_status) + factor(sex) + pspline(age_cont) + 
+                                        factor(educ_tertiles) + factor(maritalstatus_bin) + 
+                                        factor(mother_tongue) + factor(involvement_attend_j) + 
+                                        factor(fs_shp_koodi) + factor(case_before1stdose_2), 
+                                      family = quasipoisson()))
+m4_60plus_smoke_2doses <- with(subset(des_final, age_cont >= 60 & dataid == 2020), 
+                               svyglm(event_2doses ~ factor(smoking_status) + factor(sex) + pspline(age_cont) + 
+                                        factor(educ_tertiles) + factor(maritalstatus_bin) + 
+                                        factor(mother_tongue) + factor(involvement_attend_j) + 
+                                        factor(fs_shp_koodi) + factor(case_before1stdose_2), 
+                                      family = quasipoisson()))
+
+## Adjusted for C2
+m5_2039_smoke_2doses <- with(subset(des_final, between(age_cont, 20, 39) & dataid == 2020), 
+                             svyglm(event_2doses ~ factor(smoking_status) + factor(sex) + pspline(age_cont) + 
+                                      factor(educ_tertiles) + factor(maritalstatus_bin) + 
+                                      factor(mother_tongue) + factor(involvement_attend_j) + 
+                                      factor(fs_shp_koodi) + case_inbetween, 
+                                    family = quasipoisson()))
+m5_4059_smoke_2doses <- with(subset(des_final, between(age_cont, 40, 59) & dataid == 2020), 
+                             svyglm(event_2doses ~ factor(smoking_status) + factor(sex) + pspline(age_cont) + 
+                                      factor(educ_tertiles) + factor(maritalstatus_bin) + 
+                                      factor(mother_tongue) + factor(involvement_attend_j) + 
+                                      factor(fs_shp_koodi) + case_inbetween,
+                                    family = quasipoisson()))
+m5_60plus_smoke_2doses <- with(subset(des_final, age_cont >= 60 & dataid == 2020), 
+                               svyglm(event_2doses ~ factor(smoking_status) + factor(sex) + pspline(age_cont) + 
+                                        factor(educ_tertiles) + factor(maritalstatus_bin) + 
+                                        factor(mother_tongue) + factor(involvement_attend_j) + 
+                                        factor(fs_shp_koodi) + case_inbetween, 
+                                      family = quasipoisson()))
+
+#Obtains main estimates
+kables(list(knitr::kable(round(exp(cbind(coef(MIcombine(m1_2039_smoke_2doses)), confint(MIcombine(m1_2039_smoke_2doses)))), 2)[2:4, ], 
+                         caption = "lower") %>% kableExtra::kable_classic(full_width = T),
+            knitr::kable(round(exp(cbind(coef(MIcombine(m1_4059_smoke_2doses)), confint(MIcombine(m1_4059_smoke_2doses)))), 2)[2:4, ], 
+                         caption = "medium", row.names = F) %>% kableExtra::kable_classic(full_width = T),
+            knitr::kable(round(exp(cbind(coef(MIcombine(m1_60plus_smoke_2doses)), confint(MIcombine(m1_60plus_smoke_2doses)))), 2)[2:4, ], 
+                         caption = "high", row.names = F)  %>% kableExtra::kable_classic(full_width = T)), 
+  caption = "M1: Crude model") %>% 
+  kable_classic()
+
+kables(list(knitr::kable(round(exp(cbind(coef(MIcombine(m2_2039_smoke_2doses)), confint(MIcombine(m2_2039_smoke_2doses)))), 2)[2:4, ], 
+                         caption = "lower") %>% kableExtra::kable_classic(full_width = T),
+            knitr::kable(round(exp(cbind(coef(MIcombine(m2_4059_smoke_2doses)), confint(MIcombine(m2_4059_smoke_2doses)))), 2)[2:4, ], 
+                         caption = "medium", row.names = F) %>% kableExtra::kable_classic(full_width = T),
+            knitr::kable(round(exp(cbind(coef(MIcombine(m2_60plus_smoke_2doses)), confint(MIcombine(m2_60plus_smoke_2doses)))), 2)[2:4, ], 
+                         caption = "high", row.names = F)  %>% kableExtra::kable_classic(full_width = T)), 
+  caption = "M2: Adjusted for age") %>% 
+  kable_classic()
+
+kables(list(knitr::kable(round(exp(cbind(coef(MIcombine(m3_2039_smoke_2doses)), confint(MIcombine(m3_2039_smoke_2doses)))), 2)[2:4, ], 
+                         caption = "lower") %>% kableExtra::kable_classic(full_width = T),
+            knitr::kable(round(exp(cbind(coef(MIcombine(m3_4059_smoke_2doses)), confint(MIcombine(m3_4059_smoke_2doses)))), 2)[2:4, ], 
+                         caption = "medium", row.names = F) %>% kableExtra::kable_classic(full_width = T),
+            knitr::kable(round(exp(cbind(coef(MIcombine(m3_60plus_smoke_2doses)), confint(MIcombine(m3_60plus_smoke_2doses)))), 2)[2:4, ], 
+                         caption = "high", row.names = F)  %>% kableExtra::kable_classic(full_width = T)), 
+  caption = "M3: Adjusted for confounders") %>% 
+  kable_classic()
+
+kables(list(knitr::kable(round(exp(cbind(coef(MIcombine(m4_2039_smoke_2doses)), confint(MIcombine(m4_2039_smoke_2doses)))), 2)[2:4, ], 
+                         caption = "lower") %>% kableExtra::kable_classic(full_width = T),
+            knitr::kable(round(exp(cbind(coef(MIcombine(m4_4059_smoke_2doses)), confint(MIcombine(m4_4059_smoke_2doses)))), 2)[2:4, ], 
+                         caption = "medium", row.names = F) %>% kableExtra::kable_classic(full_width = T),
+            knitr::kable(round(exp(cbind(coef(MIcombine(m4_60plus_smoke_2doses)), confint(MIcombine(m4_60plus_smoke_2doses)))), 2)[2:4, ], 
+                         caption = "high", row.names = F)  %>% kableExtra::kable_classic(full_width = T)), 
+  caption = "M4: Adjusted for C1") %>% 
+  kable_classic()
+
+kables(list(knitr::kable(round(exp(cbind(coef(MIcombine(m5_2039_smoke_2doses)), confint(MIcombine(m5_2039_smoke_2doses)))), 2)[2:4, ], 
+                         caption = "lower") %>% kableExtra::kable_classic(full_width = T),
+            knitr::kable(round(exp(cbind(coef(MIcombine(m5_4059_smoke_2doses)), confint(MIcombine(m5_4059_smoke_2doses)))), 2)[2:4, ], 
+                         caption = "medium", row.names = F) %>% kableExtra::kable_classic(full_width = T),
+            knitr::kable(round(exp(cbind(coef(MIcombine(m5_60plus_smoke_2doses)), confint(MIcombine(m5_60plus_smoke_2doses)))), 2)[2:4, ], 
+                         caption = "high", row.names = F)  %>% kableExtra::kable_classic(full_width = T)), 
+  caption = "M5: Adjusted for C2") %>% 
+  kable_classic()
+
+# Multiplicative models 
+# Adjust sex and age
+m2_am_smoke_2doses <- with(subset(des_final, dataid == 2020), 
+                            svyglm(event_2doses ~ factor(smoking_status) + factor(sex) + pspline(age_cont), 
+                                   family = quasipoisson()))
+m2_mm_smoke_2doses <- with(subset(des_final, dataid == 2020), 
+                            svyglm(event_2doses ~ factor(smoking_status) * pspline(age_cont) + factor(sex) , 
+                                   family = quasipoisson()))
+testModels(m2_mm_smoke_2doses, m2_am_smoke_2doses, method = "D2")
+
+# Adjust confounders
+m3_am_smoke_2doses <- with(subset(des_final, dataid == 2020), 
+                            svyglm(event_2doses ~ factor(smoking_status) + factor(sex) + pspline(age_cont) + 
+                                     factor(educ_tertiles) + factor(maritalstatus_bin) + 
+                                     factor(mother_tongue) + factor(involvement_attend_j) + 
+                                     factor(fs_shp_koodi), 
+                                   family = quasipoisson()))
+m3_mm_smoke_2doses <- with(subset(des_final, dataid == 2020), 
+                            svyglm(event_2doses ~ factor(smoking_status) * pspline(age_cont) + factor(educ_tertiles) + 
+                                     factor(sex) + factor(maritalstatus_bin) + 
+                                     factor(mother_tongue) + factor(involvement_attend_j) + 
+                                     factor(fs_shp_koodi), 
+                                   family = quasipoisson()))
+testModels(m3_mm_smoke_2doses, m3_am_smoke_2doses, method = "D2")
+anova(m3_am_smoke_2doses[[2]], m3_mm_smoke_2doses[[2]])
+
+# Adjust C1
+m4_am_smoke_2doses <- with(subset(des_final, dataid == 2020), 
+                            svyglm(event_2doses ~ factor(smoking_status) + factor(sex) + pspline(age_cont) + 
+                                     factor(educ_tertiles) + factor(maritalstatus_bin) + 
+                                     factor(mother_tongue) + factor(involvement_attend_j) + 
+                                     factor(fs_shp_koodi) + factor(case_before1stdose_2), 
+                                   family = quasipoisson()))
+m4_mm_smoke_2doses <- with(subset(des_final, dataid == 2020), 
+                            svyglm(event_2doses ~ factor(smoking_status) * pspline(age_cont) + factor(educ_tertiles) + 
+                                     factor(sex) + factor(maritalstatus_bin) + 
+                                     factor(mother_tongue) + factor(involvement_attend_j) + 
+                                     factor(fs_shp_koodi) + factor(case_before1stdose_2), 
+                                   family = quasipoisson()))
+testModels(m4_mm_smoke_2doses, m4_am_smoke_2doses, method = "D2")
+
+
+
+# Adjust C2
+m5_am_smoke_2doses <- with(subset(des_final, dataid == 2020), 
+                            svyglm(event_2doses ~ factor(smoking_status) + factor(sex) + pspline(age_cont) + 
+                                     factor(educ_tertiles) + factor(maritalstatus_bin) + 
+                                     factor(mother_tongue) + factor(involvement_attend_j) + 
+                                     factor(fs_shp_koodi) + factor(case_inbetween), 
+                                   family = quasipoisson()))
+m5_mm_smoke_2doses <- with(subset(des_final, dataid == 2020), 
+                            svyglm(event_2doses ~ factor(smoking_status) * factor(educ_tertiles) + pspline(age_cont) + 
+                                     factor(sex) + factor(maritalstatus_bin) + 
+                                     factor(mother_tongue) + factor(involvement_attend_j) + 
+                                     factor(fs_shp_koodi) + factor(case_inbetween), 
+                                   family = quasipoisson()))
+testModels(m5_mm_smoke_2doses, m5_am_smoke_2doses, method = "D2")
+
+```
+
+### Smoking - 1 dose
+```{r samm_smoke_age_1dose, echo=FALSE}
+## Crude model
+m1_2039_smoke_1dose <- with(subset(des_final, between(age_cont, 20, 39) & dataid == 2020), 
+                              svyglm(event_1dose ~ factor(smoking_status), 
+                                     family = quasipoisson()))
+m1_4059_smoke_1dose <- with(subset(des_final, between(age_cont, 40, 59) & dataid == 2020), 
+                               svyglm(event_1dose ~ factor(smoking_status), 
+                                      family = quasipoisson()))
+m1_60plus_smoke_1dose <- with(subset(des_final, age_cont >= 60 & dataid == 2020), 
+                               svyglm(event_1dose ~ factor(smoking_status), 
+                                      family = quasipoisson()))
+## Adjusted for sex and age
+m2_2039_smoke_1dose <- with(subset(des_final, between(age_cont, 20, 39) & dataid == 2020), 
+                              svyglm(event_1dose ~ factor(smoking_status) + factor(sex) + pspline(age_cont), 
+                                     family = quasipoisson()))
+m2_4059_smoke_1dose <- with(subset(des_final, between(age_cont, 40, 59) & dataid == 2020), 
+                               svyglm(event_1dose ~ factor(smoking_status) + factor(sex) + pspline(age_cont), 
+                                      family = quasipoisson()))
+m2_60plus_smoke_1dose <- with(subset(des_final, age_cont >= 60 & dataid == 2020), 
+                               svyglm(event_1dose ~ factor(smoking_status) + factor(sex) + pspline(age_cont), 
+                                      family = quasipoisson()))
+
+## Adjusted for confounders
+m3_2039_smoke_1dose <- with(subset(des_final, between(age_cont, 20, 39) & dataid == 2020), 
+                              svyglm(event_1dose ~ factor(smoking_status) + factor(sex) + pspline(age_cont) + 
+                                   factor(educ_tertiles) + factor(maritalstatus_bin) + 
+                                   factor(mother_tongue) + factor(involvement_attend_j) + 
+                                   factor(fs_shp_koodi), 
+                                     family = quasipoisson()))
+m3_4059_smoke_1dose <- with(subset(des_final, between(age_cont, 40, 59) & dataid == 2020), 
+                               svyglm(event_1dose ~ factor(smoking_status) + factor(sex) + pspline(age_cont) + 
+                                        factor(educ_tertiles) + factor(maritalstatus_bin) + 
+                                        factor(mother_tongue) + factor(involvement_attend_j) + 
+                                        factor(fs_shp_koodi), 
+                                      family = quasipoisson()))
+m3_60plus_smoke_1dose <- with(subset(des_final, age_cont >= 60 & dataid == 2020), 
+                               svyglm(event_1dose ~ factor(smoking_status) + factor(sex) + pspline(age_cont) + 
+                                        factor(educ_tertiles) + factor(maritalstatus_bin) + 
+                                        factor(mother_tongue) + factor(involvement_attend_j) + 
+                                        factor(fs_shp_koodi), 
+                                      family = quasipoisson()))
+
+## Adjusted for C1
+m4_2039_smoke_1dose <- with(subset(des_final, between(age_cont, 20, 39) & dataid == 2020), 
+                              svyglm(event_1dose ~ factor(smoking_status) + factor(sex) + pspline(age_cont) + 
+                                   factor(educ_tertiles) + factor(maritalstatus_bin) + 
+                                   factor(mother_tongue) + factor(involvement_attend_j) + 
+                                   factor(fs_shp_koodi) + factor(case_before1stdose_2), 
+                                     family = quasipoisson()))
+m4_4059_smoke_1dose <- with(subset(des_final, between(age_cont, 40, 59) & dataid == 2020), 
+                               svyglm(event_1dose ~ factor(smoking_status) + factor(sex) + pspline(age_cont) + 
+                                        factor(educ_tertiles) + factor(maritalstatus_bin) + 
+                                        factor(mother_tongue) + factor(involvement_attend_j) + 
+                                        factor(fs_shp_koodi) + factor(case_before1stdose_2), 
+                                      family = quasipoisson()))
+m4_60plus_smoke_1dose <- with(subset(des_final, age_cont >= 60 & dataid == 2020), 
+                               svyglm(event_1dose ~ factor(smoking_status) + factor(sex) + pspline(age_cont) + 
+                                        factor(educ_tertiles) + factor(maritalstatus_bin) + 
+                                        factor(mother_tongue) + factor(involvement_attend_j) + 
+                                        factor(fs_shp_koodi) + factor(case_before1stdose_2), 
+                                      family = quasipoisson()))
+
+#Obtains main estimates
+kables(list(knitr::kable(round(exp(cbind(coef(MIcombine(m1_2039_smoke_1dose)), confint(MIcombine(m1_2039_smoke_1dose)))), 2)[2:4, ], 
+                         caption = "lower") %>% kableExtra::kable_classic(full_width = T),
+            knitr::kable(round(exp(cbind(coef(MIcombine(m1_4059_smoke_1dose)), confint(MIcombine(m1_4059_smoke_1dose)))), 2)[2:4, ], 
+                         caption = "medium", row.names = F) %>% kableExtra::kable_classic(full_width = T),
+            knitr::kable(round(exp(cbind(coef(MIcombine(m1_60plus_smoke_1dose)), confint(MIcombine(m1_60plus_smoke_1dose)))), 2)[2:4, ], 
+                         caption = "high", row.names = F)  %>% kableExtra::kable_classic(full_width = T)), 
+  caption = "M1: Crude model") %>% 
+  kable_classic()
+
+kables(list(knitr::kable(round(exp(cbind(coef(MIcombine(m2_2039_smoke_1dose)), confint(MIcombine(m2_2039_smoke_1dose)))), 2)[2:4, ], 
+                         caption = "lower") %>% kableExtra::kable_classic(full_width = T),
+            knitr::kable(round(exp(cbind(coef(MIcombine(m2_4059_smoke_1dose)), confint(MIcombine(m2_4059_smoke_1dose)))), 2)[2:4, ], 
+                         caption = "medium", row.names = F) %>% kableExtra::kable_classic(full_width = T),
+            knitr::kable(round(exp(cbind(coef(MIcombine(m2_60plus_smoke_1dose)), confint(MIcombine(m2_60plus_smoke_1dose)))), 2)[2:4, ], 
+                         caption = "high", row.names = F)  %>% kableExtra::kable_classic(full_width = T)), 
+  caption = "M2: Adjusted for age") %>% 
+  kable_classic()
+
+kables(list(knitr::kable(round(exp(cbind(coef(MIcombine(m3_2039_smoke_1dose)), confint(MIcombine(m3_2039_smoke_1dose)))), 2)[2:4, ], 
+                         caption = "lower") %>% kableExtra::kable_classic(full_width = T),
+            knitr::kable(round(exp(cbind(coef(MIcombine(m3_4059_smoke_1dose)), confint(MIcombine(m3_4059_smoke_1dose)))), 2)[2:4, ], 
+                         caption = "medium", row.names = F) %>% kableExtra::kable_classic(full_width = T),
+            knitr::kable(round(exp(cbind(coef(MIcombine(m3_60plus_smoke_1dose)), confint(MIcombine(m3_60plus_smoke_1dose)))), 2)[2:4, ], 
+                         caption = "high", row.names = F)  %>% kableExtra::kable_classic(full_width = T)), 
+  caption = "M3: Adjusted for confounders") %>% 
+  kable_classic()
+
+kables(list(knitr::kable(round(exp(cbind(coef(MIcombine(m4_2039_smoke_1dose)), confint(MIcombine(m4_2039_smoke_1dose)))), 2)[2:4, ], 
+                         caption = "lower") %>% kableExtra::kable_classic(full_width = T),
+            knitr::kable(round(exp(cbind(coef(MIcombine(m4_4059_smoke_1dose)), confint(MIcombine(m4_4059_smoke_1dose)))), 2)[2:4, ], 
+                         caption = "medium", row.names = F) %>% kableExtra::kable_classic(full_width = T),
+            knitr::kable(round(exp(cbind(coef(MIcombine(m4_60plus_smoke_1dose)), confint(MIcombine(m4_60plus_smoke_1dose)))), 2)[2:4, ], 
+                         caption = "high", row.names = F)  %>% kableExtra::kable_classic(full_width = T)), 
+  caption = "M4: Adjusted for C1") %>% 
+  kable_classic()
+
+# Multiplicative models 
+# Adjust sex and age
+m2_am_smoke_1dose <- with(subset(des_final, dataid == 2020), 
+                            svyglm(event_1dose ~ factor(smoking_status) + factor(sex) + pspline(age_cont, nterm = 4), 
+                                   family = quasipoisson()))
+m2_mm_smoke_1dose <- with(subset(des_final, dataid == 2020), 
+                            svyglm(event_1dose ~ factor(smoking_status) * pspline(age_cont, nterm = 4) + factor(sex) , 
+                                   family = quasipoisson()))
+testModels(m2_mm_smoke_1dose, m2_am_smoke_1dose, method = "D2")
+
+# Adjust confounders
+m3_am_smoke_1dose <- with(subset(des_final, dataid == 2020), 
+                            svyglm(event_1dose ~ factor(smoking_status) + factor(sex) + pspline(age_cont, nterm = 4) + 
+                                     factor(educ_tertiles) + factor(maritalstatus_bin) + 
+                                     factor(mother_tongue) + factor(involvement_attend_j) + 
+                                     factor(fs_shp_koodi), 
+                                   family = quasipoisson()))
+m3_mm_smoke_1dose <- with(subset(des_final, dataid == 2020), 
+                            svyglm(event_1dose ~ factor(smoking_status) * pspline(age_cont, nterm = 4) + factor(educ_tertiles) + 
+                                     factor(sex) + factor(maritalstatus_bin) + 
+                                     factor(mother_tongue) + factor(involvement_attend_j) + 
+                                     factor(fs_shp_koodi), 
+                                   family = quasipoisson()))
+testModels(m3_mm_smoke_1dose, m3_am_smoke_1dose, method = "D2")
+
+# Adjust C1
+m4_am_smoke_1dose <- with(subset(des_final, dataid == 2020), 
+                            svyglm(event_1dose ~ factor(smoking_status) + factor(sex) + pspline(age_cont, nterm = 4) + 
+                                     factor(educ_tertiles) + factor(maritalstatus_bin) + 
+                                     factor(mother_tongue) + factor(involvement_attend_j) + 
+                                     factor(fs_shp_koodi) + factor(case_before1stdose_1), 
+                                   family = quasipoisson()))
+m4_mm_smoke_1dose <- with(subset(des_final, dataid == 2020), 
+                            svyglm(event_1dose ~ factor(smoking_status) * pspline(age_cont, nterm = 4) + factor(educ_tertiles) + 
+                                     factor(sex) + factor(maritalstatus_bin) + 
+                                     factor(mother_tongue) + factor(involvement_attend_j) + 
+                                     factor(fs_shp_koodi) + factor(case_before1stdose_1), 
+                                   family = quasipoisson()))
+testModels(m4_mm_smoke_1dose, m4_am_smoke_1dose, method = "D2")
+
+```
+
+### Snus - 2 doses
+```{r samm_snus_age_2doses, echo=FALSE}
+## Crude model
+m1_2039_snus_2doses <- with(subset(des_final, between(age_cont, 20, 39) & dataid == 2020), 
+                              svyglm(event_2doses ~ factor(snus_status), 
+                                     family = quasipoisson()))
+m1_4059_snus_2doses <- with(subset(des_final, between(age_cont, 40, 59) & dataid == 2020), 
+                               svyglm(event_2doses ~ factor(snus_status), 
+                                      family = quasipoisson()))
+m1_60plus_snus_2doses <- with(subset(des_final, between(age_cont, 60, 74) & dataid == 2020), 
+                               svyglm(event_2doses ~ factor(snus_status), 
+                                      family = quasipoisson()))
+## Adjusted for sex and age
+m2_2039_snus_2doses <- with(subset(des_final, between(age_cont, 20, 39) & dataid == 2020), 
+                              svyglm(event_2doses ~ factor(snus_status) + factor(sex) + pspline(age_cont), 
+                                     family = quasipoisson()))
+m2_4059_snus_2doses <- with(subset(des_final, between(age_cont, 40, 59) & dataid == 2020), 
+                               svyglm(event_2doses ~ factor(snus_status) + factor(sex) + pspline(age_cont), 
+                                      family = quasipoisson()))
+m2_60plus_snus_2doses <- with(subset(des_final, between(age_cont, 60, 74) & dataid == 2020), 
+                               svyglm(event_2doses ~ factor(snus_status) + factor(sex) + pspline(age_cont), 
+                                      family = quasipoisson()))
+
+## Adjusted for confounders
+m3_2039_snus_2doses <- with(subset(des_final, between(age_cont, 20, 39) & dataid == 2020), 
+                              svyglm(event_2doses ~ factor(snus_status) + factor(sex) + pspline(age_cont) + 
+                                       factor(educ_tertiles) + factor(maritalstatus_bin) + 
+                                       factor(mother_tongue) + factor(involvement_attend_j) + 
+                                       factor(fs_shp_koodi), 
+                                     family = quasipoisson()))
+m3_4059_snus_2doses <- with(subset(des_final, between(age_cont, 40, 59) & dataid == 2020), 
+                               svyglm(event_2doses ~ factor(snus_status) + factor(sex) + pspline(age_cont) + 
+                                        factor(educ_tertiles) + factor(maritalstatus_bin) + 
+                                        factor(mother_tongue) + factor(involvement_attend_j) + 
+                                        factor(fs_shp_koodi), 
+                                      family = quasipoisson()))
+m3_60plus_snus_2doses <- with(subset(des_final, between(age_cont, 60, 74) & dataid == 2020), 
+                               svyglm(event_2doses ~ factor(snus_status) + factor(sex) + pspline(age_cont) + 
+                                        factor(educ_tertiles) + factor(maritalstatus_bin) + 
+                                        factor(mother_tongue) + factor(involvement_attend_j) + 
+                                        factor(fs_shp_koodi), 
+                                      family = quasipoisson()))
+
+## Adjusted for C1
+m4_2039_snus_2doses <- with(subset(des_final, between(age_cont, 20, 39) & dataid == 2020), 
+                              svyglm(event_2doses ~ factor(snus_status) + factor(sex) + pspline(age_cont) + 
+                                       factor(educ_tertiles) + factor(maritalstatus_bin) + 
+                                       factor(mother_tongue) + factor(involvement_attend_j) + 
+                                       factor(fs_shp_koodi) + factor(case_before1stdose_2), 
+                                     family = quasipoisson()))
+m4_4059_snus_2doses <- with(subset(des_final, between(age_cont, 40, 59) & dataid == 2020), 
+                               svyglm(event_2doses ~ factor(snus_status) + factor(sex) + pspline(age_cont) + 
+                                        factor(educ_tertiles) + factor(maritalstatus_bin) + 
+                                        factor(mother_tongue) + factor(involvement_attend_j) + 
+                                        factor(fs_shp_koodi) + factor(case_before1stdose_2), 
+                                      family = quasipoisson()))
+m4_60plus_snus_2doses <- with(subset(des_final, between(age_cont, 60, 74) & dataid == 2020), 
+                               svyglm(event_2doses ~ factor(snus_status) + factor(sex) + pspline(age_cont) + 
+                                        factor(educ_tertiles) + factor(maritalstatus_bin) + 
+                                        factor(mother_tongue) + factor(involvement_attend_j) + 
+                                        factor(fs_shp_koodi) + factor(case_before1stdose_2), 
+                                      family = quasipoisson()))
+
+## Adjusted for C2
+m5_2039_snus_2doses <- with(subset(des_final, between(age_cont, 20, 39) & dataid == 2020), 
+                             svyglm(event_2doses ~ factor(snus_status) + factor(sex) + pspline(age_cont) + 
+                                      factor(educ_tertiles) + factor(maritalstatus_bin) + 
+                                      factor(mother_tongue) + factor(involvement_attend_j) + 
+                                      factor(fs_shp_koodi) + case_inbetween, 
+                                    family = quasipoisson()))
+m5_4059_snus_2doses <- with(subset(des_final, between(age_cont, 40, 59) & dataid == 2020), 
+                             svyglm(event_2doses ~ factor(snus_status) + factor(sex) + pspline(age_cont) + 
+                                      factor(educ_tertiles) + factor(maritalstatus_bin) + 
+                                      factor(mother_tongue) + factor(involvement_attend_j) + 
+                                      factor(fs_shp_koodi) + case_inbetween,
+                                    family = quasipoisson()))
+m5_60plus_snus_2doses <- with(subset(des_final, between(age_cont, 60, 74) & dataid == 2020), 
+                               svyglm(event_2doses ~ factor(snus_status) + factor(sex) + pspline(age_cont) + 
+                                        factor(educ_tertiles) + factor(maritalstatus_bin) + 
+                                        factor(mother_tongue) + factor(involvement_attend_j) + 
+                                        factor(fs_shp_koodi) + case_inbetween, 
+                                      family = quasipoisson()))
+
+#Obtains main estimates
+kables(list(knitr::kable(round(exp(cbind(coef(MIcombine(m1_2039_snus_2doses)), confint(MIcombine(m1_2039_snus_2doses)))), 2)[2:4, ], 
+                         caption = "lower") %>% kableExtra::kable_classic(full_width = T),
+            knitr::kable(round(exp(cbind(coef(MIcombine(m1_4059_snus_2doses)), confint(MIcombine(m1_4059_snus_2doses)))), 2)[2:4, ], 
+                         caption = "medium", row.names = F) %>% kableExtra::kable_classic(full_width = T),
+            knitr::kable(round(exp(cbind(coef(MIcombine(m1_60plus_snus_2doses)), confint(MIcombine(m1_60plus_snus_2doses)))), 2)[2:4, ], 
+                         caption = "high", row.names = F)  %>% kableExtra::kable_classic(full_width = T)), 
+  caption = "M1: Crude model") %>% 
+  kable_classic()
+
+kables(list(knitr::kable(round(exp(cbind(coef(MIcombine(m2_2039_snus_2doses)), confint(MIcombine(m2_2039_snus_2doses)))), 2)[2:4, ], 
+                         caption = "lower") %>% kableExtra::kable_classic(full_width = T),
+            knitr::kable(round(exp(cbind(coef(MIcombine(m2_4059_snus_2doses)), confint(MIcombine(m2_4059_snus_2doses)))), 2)[2:4, ], 
+                         caption = "medium", row.names = F) %>% kableExtra::kable_classic(full_width = T),
+            knitr::kable(round(exp(cbind(coef(MIcombine(m2_60plus_snus_2doses)), confint(MIcombine(m2_60plus_snus_2doses)))), 2)[2:4, ], 
+                         caption = "high", row.names = F)  %>% kableExtra::kable_classic(full_width = T)), 
+  caption = "M2: Adjusted for age") %>% 
+  kable_classic()
+
+kables(list(knitr::kable(round(exp(cbind(coef(MIcombine(m3_2039_snus_2doses)), confint(MIcombine(m3_2039_snus_2doses)))), 2)[2:4, ], 
+                         caption = "lower") %>% kableExtra::kable_classic(full_width = T),
+            knitr::kable(round(exp(cbind(coef(MIcombine(m3_4059_snus_2doses)), confint(MIcombine(m3_4059_snus_2doses)))), 2)[2:4, ], 
+                         caption = "medium", row.names = F) %>% kableExtra::kable_classic(full_width = T),
+            knitr::kable(round(exp(cbind(coef(MIcombine(m3_60plus_snus_2doses)), confint(MIcombine(m3_60plus_snus_2doses)))), 2)[2:4, ], 
+                         caption = "high", row.names = F)  %>% kableExtra::kable_classic(full_width = T)), 
+  caption = "M3: Adjusted for confounders") %>% 
+  kable_classic()
+
+kables(list(knitr::kable(round(exp(cbind(coef(MIcombine(m4_2039_snus_2doses)), confint(MIcombine(m4_2039_snus_2doses)))), 2)[2:4, ], 
+                         caption = "lower") %>% kableExtra::kable_classic(full_width = T),
+            knitr::kable(round(exp(cbind(coef(MIcombine(m4_4059_snus_2doses)), confint(MIcombine(m4_4059_snus_2doses)))), 2)[2:4, ], 
+                         caption = "medium", row.names = F) %>% kableExtra::kable_classic(full_width = T),
+            knitr::kable(round(exp(cbind(coef(MIcombine(m4_60plus_snus_2doses)), confint(MIcombine(m4_60plus_snus_2doses)))), 2)[2:4, ], 
+                         caption = "high", row.names = F)  %>% kableExtra::kable_classic(full_width = T)), 
+  caption = "M4: Adjusted for C1") %>% 
+  kable_classic()
+
+kables(list(knitr::kable(round(exp(cbind(coef(MIcombine(m5_2039_snus_2doses)), confint(MIcombine(m5_2039_snus_2doses)))), 2)[2:4, ], 
+                         caption = "lower") %>% kableExtra::kable_classic(full_width = T),
+            knitr::kable(round(exp(cbind(coef(MIcombine(m5_4059_snus_2doses)), confint(MIcombine(m5_4059_snus_2doses)))), 2)[2:4, ], 
+                         caption = "medium", row.names = F) %>% kableExtra::kable_classic(full_width = T),
+            knitr::kable(round(exp(cbind(coef(MIcombine(m5_60plus_snus_2doses)), confint(MIcombine(m5_60plus_snus_2doses)))), 2)[2:4, ], 
+                         caption = "high", row.names = F)  %>% kableExtra::kable_classic(full_width = T)), 
+  caption = "M5: Adjusted for C2") %>% 
+  kable_classic()
+
+# Multiplicative models 
+# Adjust sex and age
+m2_am_snus_2doses <- with(subset(des_final, dataid == 2020), 
+                            svyglm(event_2doses ~ factor(snus_status) + factor(sex) + pspline(age_cont, 0), 
+                                   family = quasipoisson()))
+m2_mm_snus_2doses <- with(subset(des_final, dataid == 2020), 
+                            svyglm(event_2doses ~ factor(snus_status) * pspline(age_cont, 0) + factor(sex) , 
+                                   family = quasipoisson()))
+testModels(m2_mm_snus_2doses, m2_am_snus_2doses, method = "D2")
+
+# Adjust confounders
+m3_am_snus_2doses <- with(subset(des_final, between(age_cont, 20, 74) & dataid == 2020), 
+                            svyglm(event_2doses ~ factor(snus_status) + factor(sex) + pspline(age_cont) + 
+                                     factor(educ_tertiles) + factor(maritalstatus_bin) + 
+                                     factor(mother_tongue) + factor(involvement_attend_j) + 
+                                     factor(fs_shp_koodi), 
+                                   family = quasipoisson()))
+m3_mm_snus_2doses <- with(subset(des_final, between(age_cont, 20, 74) & dataid == 2020), 
+                            svyglm(event_2doses ~ factor(snus_status) * pspline(age_cont) + factor(educ_tertiles) + 
+                                     factor(sex) + factor(maritalstatus_bin) + 
+                                     factor(mother_tongue) + factor(involvement_attend_j) + 
+                                     factor(fs_shp_koodi), 
+                                   family = quasipoisson()))
+testModels(m3_mm_snus_2doses, m3_am_snus_2doses, method = "D2")
+
+anova(m3_am_snus_2doses[[2]], m3_mm_snus_2doses[[2]])
+
+# Adjust C1
+m4_am_snus_2doses <- with(subset(des_final, between(age_cont, 20, 74) & dataid == 2020), 
+                            svyglm(event_2doses ~ factor(snus_status) + factor(sex) + pspline(age_cont) + 
+                                     factor(educ_tertiles) + factor(maritalstatus_bin) + 
+                                     factor(mother_tongue) + factor(involvement_attend_j) + 
+                                     factor(fs_shp_koodi) + factor(case_before1stdose_2), 
+                                   family = quasipoisson()))
+m4_mm_snus_2doses <- with(subset(des_final, between(age_cont, 20, 74) & dataid == 2020), 
+                            svyglm(event_2doses ~ factor(snus_status) * pspline(age_cont) + factor(educ_tertiles) + 
+                                     factor(sex) + factor(maritalstatus_bin) + 
+                                     factor(mother_tongue) + factor(involvement_attend_j) + 
+                                     factor(fs_shp_koodi) + factor(case_before1stdose_2), 
+                                   family = quasipoisson()))
+testModels(m4_mm_snus_2doses, m4_am_snus_2doses, method = "D2")
+
+
+
+# Adjust C2
+m5_am_snus_2doses <- with(subset(des_final, between(age_cont, 20, 74) & dataid == 2020), 
+                            svyglm(event_2doses ~ factor(snus_status) + factor(sex) + pspline(age_cont, nterm = 4) + 
+                                     factor(educ_tertiles) + factor(maritalstatus_bin) + 
+                                     factor(mother_tongue) + factor(involvement_attend_j) + 
+                                     factor(fs_shp_koodi) + factor(case_inbetween), 
+                                   family = quasipoisson()))
+m5_mm_snus_2doses <- with(subset(des_final, between(age_cont, 20, 74) & dataid == 2020), 
+                            svyglm(event_2doses ~ factor(snus_status) * factor(educ_tertiles) + pspline(age_cont, nterm = 4) + 
+                                     factor(sex) + factor(maritalstatus_bin) + 
+                                     factor(mother_tongue) + factor(involvement_attend_j) + 
+                                     factor(fs_shp_koodi) + factor(case_inbetween), 
+                                   family = quasipoisson()))
+testModels(m5_mm_snus_2doses, m5_am_snus_2doses, method = "D2")
+
+```
+
+### Snus - 1 dose
+```{r samm_snus_age_1dose, echo=FALSE}
+## Crude model
+m1_2039_snus_1dose <- with(subset(des_final, between(age_cont, 20, 39) & dataid == 2020), 
+                              svyglm(event_1dose ~ factor(snus_status), 
+                                     family = quasipoisson()))
+m1_4059_snus_1dose <- with(subset(des_final, between(age_cont, 40, 59) & dataid == 2020), 
+                               svyglm(event_1dose ~ factor(snus_status), 
+                                      family = quasipoisson()))
+m1_60plus_snus_1dose <- with(subset(des_final, age_cont >= 60 & dataid == 2020), 
+                               svyglm(event_1dose ~ factor(snus_status), 
+                                      family = quasipoisson()))
+## Adjusted for sex and age
+m2_2039_snus_1dose <- with(subset(des_final, between(age_cont, 20, 39) & dataid == 2020), 
+                              svyglm(event_1dose ~ factor(snus_status) + factor(sex) + pspline(age_cont), 
+                                     family = quasipoisson()))
+m2_4059_snus_1dose <- with(subset(des_final, between(age_cont, 40, 59) & dataid == 2020), 
+                               svyglm(event_1dose ~ factor(snus_status) + factor(sex) + pspline(age_cont), 
+                                      family = quasipoisson()))
+m2_60plus_snus_1dose <- with(subset(des_final, age_cont >= 60 & dataid == 2020), 
+                               svyglm(event_1dose ~ factor(snus_status) + factor(sex) + pspline(age_cont), 
+                                      family = quasipoisson()))
+
+## Adjusted for confounders
+m3_2039_snus_1dose <- with(subset(des_final, between(age_cont, 20, 39) & dataid == 2020), 
+                              svyglm(event_1dose ~ factor(snus_status) + factor(sex) + pspline(age_cont) + 
+                                   factor(educ_tertiles) + factor(maritalstatus_bin) + 
+                                   factor(mother_tongue) + factor(involvement_attend_j) + 
+                                   factor(fs_shp_koodi), 
+                                     family = quasipoisson()))
+m3_4059_snus_1dose <- with(subset(des_final, between(age_cont, 40, 59) & dataid == 2020), 
+                               svyglm(event_1dose ~ factor(snus_status) + factor(sex) + pspline(age_cont) + 
+                                        factor(educ_tertiles) + factor(maritalstatus_bin) + 
+                                        factor(mother_tongue) + factor(involvement_attend_j) + 
+                                        factor(fs_shp_koodi), 
+                                      family = quasipoisson()))
+m3_60plus_snus_1dose <- with(subset(des_final, age_cont >= 60 & dataid == 2020), 
+                               svyglm(event_1dose ~ factor(snus_status) + factor(sex) + pspline(age_cont) + 
+                                        factor(educ_tertiles) + factor(maritalstatus_bin) + 
+                                        factor(mother_tongue) + factor(involvement_attend_j) + 
+                                        factor(fs_shp_koodi), 
+                                      family = quasipoisson()))
+
+## Adjusted for C1
+m4_2039_snus_1dose <- with(subset(des_final, between(age_cont, 20, 39) & dataid == 2020), 
+                              svyglm(event_1dose ~ factor(snus_status) + factor(sex) + pspline(age_cont) + 
+                                   factor(educ_tertiles) + factor(maritalstatus_bin) + 
+                                   factor(mother_tongue) + factor(involvement_attend_j) + 
+                                   factor(fs_shp_koodi) + factor(case_before1stdose_2), 
+                                     family = quasipoisson()))
+m4_4059_snus_1dose <- with(subset(des_final, between(age_cont, 40, 59) & dataid == 2020), 
+                               svyglm(event_1dose ~ factor(snus_status) + factor(sex) + pspline(age_cont) + 
+                                        factor(educ_tertiles) + factor(maritalstatus_bin) + 
+                                        factor(mother_tongue) + factor(involvement_attend_j) + 
+                                        factor(fs_shp_koodi) + factor(case_before1stdose_2), 
+                                      family = quasipoisson()))
+m4_60plus_snus_1dose <- with(subset(des_final, age_cont >= 60 & dataid == 2020), 
+                               svyglm(event_1dose ~ factor(snus_status) + factor(sex) + pspline(age_cont) + 
+                                        factor(educ_tertiles) + factor(maritalstatus_bin) + 
+                                        factor(mother_tongue) + factor(involvement_attend_j) + 
+                                        factor(fs_shp_koodi) + factor(case_before1stdose_2), 
+                                      family = quasipoisson()))
+
+#Obtains main estimates
+kables(list(knitr::kable(round(exp(cbind(coef(MIcombine(m1_2039_snus_1dose)), confint(MIcombine(m1_2039_snus_1dose)))), 2)[2:4, ], 
+                         caption = "lower") %>% kableExtra::kable_classic(full_width = T),
+            knitr::kable(round(exp(cbind(coef(MIcombine(m1_4059_snus_1dose)), confint(MIcombine(m1_4059_snus_1dose)))), 2)[2:4, ], 
+                         caption = "medium", row.names = F) %>% kableExtra::kable_classic(full_width = T),
+            knitr::kable(round(exp(cbind(coef(MIcombine(m1_60plus_snus_1dose)), confint(MIcombine(m1_60plus_snus_1dose)))), 2)[2:4, ], 
+                         caption = "high", row.names = F)  %>% kableExtra::kable_classic(full_width = T)), 
+  caption = "M1: Crude model") %>% 
+  kable_classic()
+
+kables(list(knitr::kable(round(exp(cbind(coef(MIcombine(m2_2039_snus_1dose)), confint(MIcombine(m2_2039_snus_1dose)))), 2)[2:4, ], 
+                         caption = "lower") %>% kableExtra::kable_classic(full_width = T),
+            knitr::kable(round(exp(cbind(coef(MIcombine(m2_4059_snus_1dose)), confint(MIcombine(m2_4059_snus_1dose)))), 2)[2:4, ], 
+                         caption = "medium", row.names = F) %>% kableExtra::kable_classic(full_width = T),
+            knitr::kable(round(exp(cbind(coef(MIcombine(m2_60plus_snus_1dose)), confint(MIcombine(m2_60plus_snus_1dose)))), 2)[2:4, ], 
+                         caption = "high", row.names = F)  %>% kableExtra::kable_classic(full_width = T)), 
+  caption = "M2: Adjusted for age") %>% 
+  kable_classic()
+
+kables(list(knitr::kable(round(exp(cbind(coef(MIcombine(m3_2039_snus_1dose)), confint(MIcombine(m3_2039_snus_1dose)))), 2)[2:4, ], 
+                         caption = "lower") %>% kableExtra::kable_classic(full_width = T),
+            knitr::kable(round(exp(cbind(coef(MIcombine(m3_4059_snus_1dose)), confint(MIcombine(m3_4059_snus_1dose)))), 2)[2:4, ], 
+                         caption = "medium", row.names = F) %>% kableExtra::kable_classic(full_width = T),
+            knitr::kable(round(exp(cbind(coef(MIcombine(m3_60plus_snus_1dose)), confint(MIcombine(m3_60plus_snus_1dose)))), 2)[2:4, ], 
+                         caption = "high", row.names = F)  %>% kableExtra::kable_classic(full_width = T)), 
+  caption = "M3: Adjusted for confounders") %>% 
+  kable_classic()
+
+kables(list(knitr::kable(round(exp(cbind(coef(MIcombine(m4_2039_snus_1dose)), confint(MIcombine(m4_2039_snus_1dose)))), 2)[2:4, ], 
+                         caption = "lower") %>% kableExtra::kable_classic(full_width = T),
+            knitr::kable(round(exp(cbind(coef(MIcombine(m4_4059_snus_1dose)), confint(MIcombine(m4_4059_snus_1dose)))), 2)[2:4, ], 
+                         caption = "medium", row.names = F) %>% kableExtra::kable_classic(full_width = T),
+            knitr::kable(round(exp(cbind(coef(MIcombine(m4_60plus_snus_1dose)), confint(MIcombine(m4_60plus_snus_1dose)))), 2)[2:4, ], 
+                         caption = "high", row.names = F)  %>% kableExtra::kable_classic(full_width = T)), 
+  caption = "M4: Adjusted for C1") %>% 
+  kable_classic()
+
+```
+
+
+
+# Sensitivity analyses
+
+## i) restricts analysis to prospectively collected data to examine information bias
+
+This sensitivity analysis replicates the main analysis but restricting the data to Finsote 2020. All model runs.
+
+### Smoking - 2 doses
+
+```{r smoke_2doses_2020, echo=FALSE}
+## Crude model
+m1_smoking_2doses_2020 <- with(subset(des_final, dataid == 2020), 
+                               svyglm(event_2doses ~ factor(smoking_status), 
+                                      family = quasipoisson()))
+# summary(MIcombine(m1_smoking_2doses))
+
+## Adjusted for age and sex
+m2_smoking_2doses_2020 <- with(subset(des_final, dataid == 2020), 
+                               svyglm(event_2doses ~ factor(smoking_status) + factor(sex) + pspline(age_cont), 
+                                      family = quasipoisson()))
+# summary(MIcombine(m2_smoking_2doses))
+
+## Adjusted for confounders
+m3_smoking_2doses_2020 <- with(subset(des_final, dataid == 2020), 
+                               svyglm(event_2doses ~ factor(smoking_status) + factor(sex) + pspline(age_cont) + 
+                                        factor(educ_tertiles) + factor(maritalstatus_bin) + 
+                                        factor(mother_tongue) + factor(involvement_attend_j) + factor(fs_shp_koodi), 
+                                      family = quasipoisson()))
+# summary(MIcombine(m3_smoking_2doses))
+
+## Adjusted for COVID-19 cases (C1 (before 1st dose) and C2(between 1st and 2nd dose))
+### Adjusted for C1
+m4_smoking_2doses_2020 <- with(subset(des_final, dataid == 2020), 
+                               svyglm(event_2doses ~ factor(smoking_status) + factor(sex) + pspline(age_cont) + 
+                                        factor(educ_tertiles) + factor(maritalstatus_bin) + 
+                                        factor(mother_tongue) + factor(involvement_attend_j) + 
+                                        factor(fs_shp_koodi) + factor(case_before1stdose_2), 
+                                      family = quasipoisson()))
+# summary(MIcombine(m4_smoking_2doses))
+
+### Adjusted for C2
+m5_smoking_2doses_2020 <- with(subset(des_final, dataid == 2020), 
+                               svyglm(event_2doses ~ factor(smoking_status) + factor(sex) + pspline(age_cont) + 
+                                        factor(educ_tertiles) + factor(maritalstatus_bin) + 
+                                        factor(mother_tongue) + factor(involvement_attend_j) + 
+                                        factor(fs_shp_koodi) + factor(case_inbetween), 
+                                      family = quasipoisson()))
+# summary(MIcombine(m5_smoking_2doses))
+
+#Obtains main estimates
+knitr::kable(round(exp(cbind(coef(MIcombine(m1_smoking_2doses_2020)), confint(MIcombine(m1_smoking_2doses_2020)))), 2)[2:4,], caption = "M1: Crude Model") %>%
+  kable_classic(full_width = F, position = "left")
+
+knitr::kable(round(exp(cbind(coef(MIcombine(m2_smoking_2doses_2020)), confint(MIcombine(m2_smoking_2doses_2020)))), 2)[2:4,], caption = "M2: Adjusted for sex and age") %>%
+  kable_classic(full_width = F, position = "left")
+
+knitr::kable(round(exp(cbind(coef(MIcombine(m3_smoking_2doses_2020)), confint(MIcombine(m3_smoking_2doses_2020)))), 2)[2:4,], caption = "M3: Adjusted for confounders") %>%
+  kable_classic(full_width = F, position = "left")
+knitr::kable(round(exp(cbind(coef(MIcombine(m4_smoking_2doses_2020)), confint(MIcombine(m4_smoking_2doses_2020)))), 2)[2:4,], caption = "M4: Adjusted for C1") %>%
+  kable_classic(full_width = F, position = "left")
+knitr::kable(round(exp(cbind(coef(MIcombine(m5_smoking_2doses_2020)), confint(MIcombine(m5_smoking_2doses_2020)))), 2)[2:4,], caption = "M5: Adjusted for C2") %>%
+  kable_classic(full_width = F, position = "left")
+
+```
+
+### Smoking - 1 dose
+
+```{r smoke_1dose_2020, echo=FALSE}
+## Crude model
+m1_smoking_1dose_2020 <- with(subset(des_final, dataid == 2020), 
+                              svyglm(event_2doses ~ factor(smoking_status), 
+                                     family = quasipoisson()))
+# summary(MIcombine(m1_smoking_1dose))
+
+## Adjusted for age and sex
+m2_smoking_1dose_2020 <- with(subset(des_final, dataid == 2020), 
+                              svyglm(event_2doses ~ factor(smoking_status) + factor(sex) + pspline(age_cont), 
+                                     family = quasipoisson()))
+# summary(MIcombine(m2_smoking_1dose))
+
+## Adjusted for confounders
+m3_smoking_1dose_2020 <- with(subset(des_final, dataid == 2020), 
+                              svyglm(event_2doses ~ factor(smoking_status) + factor(sex) + pspline(age_cont) + 
+                                       factor(educ_tertiles) + factor(maritalstatus_bin) + 
+                                       factor(mother_tongue) + factor(involvement_attend_j) + factor(fs_shp_koodi), 
+                                     family = quasipoisson()))
+# summary(MIcombine(m3_smoking_1dose))
+
+
+## Adjusted for COVID-19 cases (C1 (before 1st dose) and C2(between 1st and 2nd dose))
+### Adjusted for C1
+m4_smoking_1dose_2020 <- with(subset(des_final, dataid == 2020), 
+                              svyglm(event_2doses ~ factor(smoking_status) + factor(sex) + pspline(age_cont) + 
+                                       factor(educ_tertiles) + factor(maritalstatus_bin) + 
+                                       factor(mother_tongue) + factor(involvement_attend_j) + 
+                                       factor(fs_shp_koodi) + factor(case_before1stdose_2), 
+                                     family = quasipoisson()))
+# summary(MIcombine(m4_smoking_1dose))
+
+#Obtains main estimates
+knitr::kable(round(exp(cbind(coef(MIcombine(m1_smoking_1dose_2020)), confint(MIcombine(m1_smoking_1dose_2020)))), 2)[2:4,], caption = "M1: Crude model") %>%
+  kable_classic(full_width = F, position = "left")
+knitr::kable(round(exp(cbind(coef(MIcombine(m2_smoking_1dose_2020)), confint(MIcombine(m2_smoking_1dose_2020)))), 2)[2:4,], caption = "M2: Adjusted for sex and age") %>%
+  kable_classic(full_width = F, position = "left")
+knitr::kable(round(exp(cbind(coef(MIcombine(m3_smoking_1dose_2020)), confint(MIcombine(m3_smoking_1dose_2020)))), 2)[2:4,], caption = "M3: Adjusted for confounders") %>%
+  kable_classic(full_width = F, position = "left")
+knitr::kable(round(exp(cbind(coef(MIcombine(m4_smoking_1dose_2020)), confint(MIcombine(m4_smoking_1dose_2020)))), 2)[2:4,], caption = "M4: Adjusted for C1") %>%
+  kable_classic(full_width = F, position = "left")
+
+```
+
+### Snus - 2 doses
+
+```{r snus_2doses_2020, echo=FALSE}
+## Crude model
+m1_snus_2doses_2020 <- with(subset(des_final, between(age_cont, 20, 74) & dataid == 2020), 
+                            svyglm(event_2doses ~ factor(snus_status), 
+                                   family = quasipoisson()))
+# summary(MIcombine(m1_snus_2doses))
+
+## Adjusted for age and sex
+m2_snus_2doses_2020 <- with(subset(des_final, between(age_cont, 20, 74) & dataid == 2020), 
+                            svyglm(event_2doses ~ factor(snus_status) + factor(sex) + pspline(age_cont), 
+                                   family = quasipoisson()))
+# summary(MIcombine(m2_snus_2doses))
+
+## Adjusted for confounders
+m3_snus_2doses_2020 <- with(subset(des_final, between(age_cont, 20, 74) & dataid == 2020), 
+                            svyglm(event_2doses ~ factor(snus_status) + factor(sex) + pspline(age_cont) + 
+                                     factor(educ_tertiles) + factor(maritalstatus_bin) + 
+                                     factor(mother_tongue) + factor(involvement_attend_j) + factor(fs_shp_koodi), 
+                                   family = quasipoisson()))
+# summary(MIcombine(m3_snus_2doses))
+
+
+## Adjusted for COVID-19 cases (C1 (before 1st dose) and C2(between 1st and 2nd dose))
+### Adjusted for C1
+m4_snus_2doses_2020 <- with(subset(des_final, between(age_cont, 20, 74) & dataid == 2020), 
+                            svyglm(event_2doses ~ factor(snus_status) + factor(sex) + pspline(age_cont) + 
+                                     factor(educ_tertiles) + factor(maritalstatus_bin) + 
+                                     factor(mother_tongue) + factor(involvement_attend_j) + 
+                                     factor(fs_shp_koodi) + factor(case_before1stdose_2), 
+                                   family = quasipoisson()))
+# summary(MIcombine(m4_snus_2doses))
+
+### Adjusted for C2
+m5_snus_2doses_2020 <- with(subset(des_final, between(age_cont, 20, 74) & dataid == 2020), 
+                            svyglm(event_2doses ~ factor(snus_status) + factor(sex) + pspline(age_cont) + 
+                                     factor(educ_tertiles) + factor(maritalstatus_bin) + 
+                                     factor(mother_tongue) + factor(involvement_attend_j) + 
+                                     factor(fs_shp_koodi) + factor(case_inbetween), 
+                                   family = quasipoisson()))
+# summary(MIcombine(m5_snus_2doses))
+
+#Obtains main estimates
+knitr::kable(round(exp(cbind(coef(MIcombine(m1_snus_2doses_2020)), confint(MIcombine(m1_snus_2doses_2020)))), 2)[2:3,], caption = "M1: Crude model") %>%
+  kable_classic(full_width = F, position = "left")
+
+knitr::kable(round(exp(cbind(coef(MIcombine(m2_snus_2doses_2020)), confint(MIcombine(m2_snus_2doses_2020)))), 2)[2:3,], caption = "M2: Adjusted for sex and age") %>%
+  kable_classic(full_width = F, position = "left")
+
+knitr::kable(round(exp(cbind(coef(MIcombine(m3_snus_2doses_2020)), confint(MIcombine(m3_snus_2doses_2020)))), 2)[2:3,], caption = "M3: Adjusted for confounders") %>%
+  kable_classic(full_width = F, position = "left")
+
+knitr::kable(round(exp(cbind(coef(MIcombine(m4_snus_2doses_2020)), confint(MIcombine(m4_snus_2doses_2020)))), 2)[2:3,], caption = "M4: Adjusted for C1") %>%
+  kable_classic(full_width = F, position = "left")
+
+knitr::kable(round(exp(cbind(coef(MIcombine(m5_snus_2doses_2020)), confint(MIcombine(m5_snus_2doses_2020)))), 2)[2:3,], caption = "M5: Adjusted for C2") %>%
+  kable_classic(full_width = F, position = "left")
+
+```
+
+### Snus - 1 dose
+
+```{r snus_1dose_2020, echo=FALSE}
+## Crude model
+m1_snus_1dose_2020 <- with(subset(des_final, between(age_cont, 20, 74) & dataid == 2020), 
+                           svyglm(event_2doses ~ factor(snus_status), 
+                                  family = quasipoisson()))
+# summary(MIcombine(m1_snus_1dose))
+
+## Adjusted for age and sex
+m2_snus_1dose_2020 <- with(subset(des_final, between(age_cont, 20, 74) & dataid == 2020), 
+                           svyglm(event_2doses ~ factor(snus_status) + factor(sex) + pspline(age_cont), 
+                                  family = quasipoisson()))
+# summary(MIcombine(m2_snus_1dose))
+
+## Adjusted for confounders
+m3_snus_1dose_2020 <- with(subset(des_final, between(age_cont, 20, 74) & dataid == 2020), 
+                           svyglm(event_2doses ~ factor(snus_status) + factor(sex) + pspline(age_cont) + 
+                                    factor(educ_tertiles) + factor(maritalstatus_bin) + 
+                                    factor(mother_tongue) + factor(involvement_attend_j) + factor(fs_shp_koodi), 
+                                  family = quasipoisson()))
+# summary(MIcombine(m3_snus_1dose))
+
+
+## Adjusted for COVID-19 cases (C1 (before 1st dose) and C2(between 1st and 2nd dose))
+### Adjusted for C1
+m4_snus_1dose_2020 <- with(subset(des_final, between(age_cont, 20, 74) & dataid == 2020), 
+                           svyglm(event_2doses ~ factor(snus_status) + factor(sex) + pspline(age_cont) + 
+                                    factor(educ_tertiles) + factor(maritalstatus_bin) + 
+                                    factor(mother_tongue) + factor(involvement_attend_j) + 
+                                    factor(fs_shp_koodi) + factor(case_before1stdose_2), 
+                                  family = quasipoisson()))
+# summary(MIcombine(m4_snus_1dose))
+
+#Obtains main estimates
+knitr::kable(round(exp(cbind(coef(MIcombine(m1_snus_1dose_2020)), confint(MIcombine(m1_snus_1dose_2020)))), 2)[2:3,], caption = "M1: Crude model") %>% 
+  kable_classic(full_width = F, position = "left")
+
+knitr::kable(round(exp(cbind(coef(MIcombine(m2_snus_1dose_2020)), confint(MIcombine(m2_snus_1dose_2020)))), 2)[2:3,], caption = "M2: Adjusted for sex and age") %>%
+  kable_classic(full_width = F, position = "left")
+
+knitr::kable(round(exp(cbind(coef(MIcombine(m3_snus_1dose_2020)), confint(MIcombine(m3_snus_1dose_2020)))), 2)[2:3,], caption = "M3: Adjusted for confounders") %>%
+  kable_classic(full_width = F, position = "left")
+
+knitr::kable(round(exp(cbind(coef(MIcombine(m4_snus_1dose_2020)), confint(MIcombine(m4_snus_1dose_2020)))), 2)[2:3,], caption = "M4: Adjusted for C1") %>% 
+  kable_classic(full_width = F, position = "left")
+
+```
+
+
+
+## ii) same analyses restricted to prospectively collected data but using Cox proportional hazards models to follow pre-registered analyses
+
+This sensitivity analysis replicates the main analysis but restricting the data to FinSote 2020 and using Cox proportional hazards models.
+
+### Exploratory survival analysis
+
+```{r sensitivity_ii eda, eval=FALSE}
+# Set up time variable
+# Suppose vaccine_date ends on 2021-08-21, the same as the ttr2
+time <- vaccine_final %>% 
+  summarise(time = as.numeric(difftime(as.Date("2021-12-31"), first(vaccine_date)-1, units = "days"), units = "days")) %>% 
+  rename(GUMM85ID = gumm85id) %>% 
+  distinct()
+
+# Connect time to finsotecc data
+# fill missing with 1, 0 is not allow when using tmerge in later step
+findosecc <- finsotecc %>% left_join(time, by = "GUMM85ID") %>% replace_na(list(time = 1))
+
+# Compute time differences
+# Uptake at least 2 doses
+dose2.diff <- dose2 %>% 
+  mutate(difftime = difftime(vaccine_date, first(vaccine_date), units = "days"))
+# at least 1 dose
+dose1.diff <- dose1 %>% 
+  mutate(difftime = difftime(vaccine_date, first(vaccine_date), units = "days"))
+
+# Use tmerge to structure time-dependent events
+df.finsotecc <- tmerge(findosecc, findosecc, id = GUMM85ID, event = event(time, event_2doses))
+df.d2 <- tmerge(df.finsotecc, dose2.diff, id = GUMM85ID, d2 = tdc(difftime, vaccine2)) %>% replace_na(list(d2 = 0))
+df.d1 <- tmerge(df.finsotecc, dose1.diff, id = GUMM85ID, d1 = tdc(difftime, vaccine1)) %>% replace_na(list(d1 = 0))
+
+# 2 doses
+survRate(Surv(tstart, tstop, d2) ~ 1, data = df.d2)
+survRate(Surv(tstart, tstop, d2) ~ smoking_status, data = df.d2) 
+survRate(Surv(tstart, tstop, d2) ~ snus_status, data = df.d2)   
+
+KM_fit_2d <- survfit(Surv(tstart, tstop, d2) ~ 1, data = df.d2)
+autoplot(KM_fit) 
+
+KM_smoke_fit_2d <- survfit(Surv(tstart, tstop, d2) ~ smoking_status, data = df.d2)
+autoplot(KM_smoke_fit_2d)
+
+KM_snus_fit_2d <- survfit(Surv(tstart, tstop, d2) ~ snus_status, data = df.d2)
+autoplot(KM_snus_fit_2d)
+
+## Log rank tests
+logrank_smoke_2d<- survdiff(Surv(tstart, d2) ~ smoking_status, data = df.d2)
+logrank_smoke_2d
+
+logrank_snus_2d<- survdiff(Surv(tstart, d2) ~ snus_status, data = df.d2)
+logrank_snus_2d
+
+
+# 1 dose
+survRate(Surv(tstart, tstop, d1) ~ 1, data = df.d1)
+survRate(Surv(tstart, tstop, d1) ~ smoking_status, data = df.d1) 
+survRate(Surv(tstart, tstop, d1) ~ snus_status, data = df.d1)   
+
+KM_fit_1d <- survfit(Surv(tstart, tstop, d1) ~ 1, data = df.d1)
+autoplot(KM_fit_1d) 
+
+KM_smoke_fit_1d <- survfit(Surv(tstart, tstop, d1) ~ smoking_status, data = df.d1)
+autoplot(KM_smoke_fit_1d)
+
+KM_snus_fit_1d <- survfit(Surv(tstart, tstop, d1) ~ snus_status, data = df.d1)
+autoplot(KM_smoke_fit_1d)
+
+## Log rank tests
+logrank_smoke_1d<- survdiff(Surv(tstart, d1) ~ smoking_status, data = df.d1)
+logrank_smoke_1d
+
+logrank_snus_1d<- survdiff(Surv(tstart, d1) ~ snus_status, data = df.d1)
+logrank_snus_1d
+
+```
+
+### Cox proportional hazard models
+
+We ran Cox proportional hazard models using the same models and data as in sensitivity analysis (ii). Models 3 and 4 run into singular fit problems and thus, to obtain a coefficient, we modelled the variables as linear predictors instead of using penalised smoothing splines.
+
+```{r sensitivity_ii Cox_2doses, eval=FALSE}
+des_2doses <- svydesign(id = ~1, 
+                        fpc = ~rg_N_suomi, 
+                        weights = ~w_analysis_suomi, 
+                        strata = ~rg_stratum_suomi, 
+                        data = df.d2)
+
+## Creates list of variables
+smok <- "factor(smoking_status)"
+snus <- "factor(snus_status)"
+ecig_nic <- "factor(ecig_nic_status)"
+ecig_nonic <- "factor(ecig_nonic_status)"
+nrt <- "factor(nrt_status)"
+m2_variables_cox <- c("factor(sex)", "pspline(age_cont)")
+m3_variables_cox <- c("factor(sex)", "age_cont", "educ_tertiles", 
+                  "factor(maritalstatus_bin)", "factor(mother_tongue)", 
+                  "factor(involvement_attend_j)", "factor(fs_shp_koodi)")
+m4_variables_cox <- c("factor(sex)", "age_cont", "educ_tertiles", 
+                  "factor(maritalstatus_bin)", "factor(mother_tongue)",    
+                  "factor(involvement_attend_j)", "factor(fs_shp_koodi)")
+
+# Smoking status
+## Runs models
+m1_smok_2d_cox <- svycoxph(as.formula(paste("Surv(tstart, tstop, d2) ~", paste(smok, collapse="+"))),
+                                      design = des_2doses)
+summary(m1_smok_2d_cox)
+
+m2_smok_2d_cox <- svycoxph(as.formula(paste("Surv(tstart, tstop, d2) ~", paste(smok, 
+                    m2_variables_cox, sep="+", collapse="+"))),
+                                       design=des_2doses)
+summary(m2_smok_2d_cox)
+
+m3_smok_2d_cox <- svycoxph(as.formula(paste("Surv(tstart, tstop, d2) ~", paste(smok, 
+                    m3_variables_cox, sep="+", collapse="+"))),
+                                       design=des_2doses)
+summary(m3_smok_2d_cox)
+
+m4_smok_2d_cox <- svycoxph(as.formula(paste("Surv(tstart, tstop, d2) ~", paste(smok, 
+                    m4_variables_cox, sep="+", collapse="+"))),
+                                       design=des_2doses)
+summary(m4_smok_2d_cox)
+
+## Obtains main estimates
+kable(round(ci.exp(m1_smok_2d_cox), 2)[1:3,])
+kable(round(ci.exp(m2_smok_2d_cox), 2)[1:3,])
+kable(round(ci.exp(m3_smok_2d_cox), 2)[1:3,])
+kable(round(ci.exp(m4_smok_2d_cox), 2)[1:3,])
+
+# Snus status
+## Runs models
+m1_snus_2d_cox <- svycoxph(as.formula(paste("Surv(time, event) ~", paste(snus, collapse="+"))),
+                                       design=des_2doses)
+summary(m1_snus_2d_cox)
+m2_snus_2d_cox <- svycoxph(as.formula(paste("Surv(time, event) ~", paste(snus, 
+                    m2_variables_cox, sep="+", collapse="+"))),
+                                       design=des_2doses)
+summary(m2_snus_2d_cox)
+m3_snus_2d_cox <- svycoxph(as.formula(paste("Surv(time, event) ~", paste(snus, 
+                    m3_variables_cox, sep="+", collapse="+"))),
+                                       design=des_2doses)
+summary(m3_snus_2d_cox)
+m4_snus_2d_cox <- svycoxph(as.formula(paste("Surv(time, event) ~", paste(snus, 
+                    m4_variables_cox, sep="+", collapse="+"))),
+                                       design=des_2doses)
+summary(m4_snus_2d_cox)
+
+## Obtains main estimates
+kable(round(ci.exp(m1_snus1819_cox), 2))
+kable(round(ci.exp(m2_snus1819_cox), 2))
+kable(round(ci.exp(m3_snus1819_cox), 2))
+kable(round(ci.exp(m4_snus1819_cox), 2))
+
+## Checks proportional hazard assumption in final models
+
+### Smoking 
+cox.zph.m3_smok_2d_cox <- cox.zph(m3_smok_2d_cox) #Note: In R version 4.1.2 shows an error: singular fit
+cox.zph.m4_smok_2d_cox <- cox.zph(m4_smok_2d_cox) #Note: In R version 4.1.2 shows an error: singular fit
+
+plot(cox.zph(m3_smok_2d_cox), df=2)
+cox.zph.m3_smok_2d_cox
+
+plot(cox.zph.m4_smok_2d_cox)
+cox.zph.m4_smok_2d_cox
+
+### Snus
+cox.zph.m3_snus_2d_cox <- cox.zph(m3_snus_2d_cox)
+cox.zph.m4_snus_2d_cox <- cox.zph(m4_snus_2d_cox)
+
+plot(cox.zph.m3_snus_2d_cox)
+cox.zph.m3_snus_2d_cox
+
+plot(cox.zph.m4_snus_2d_cox)
+cox.zph.m4_snus_2d_cox
+
+```
+
+
+
