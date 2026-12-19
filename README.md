@@ -1,4 +1,4 @@
-# TobriskVac
+# Tobacco Use and COVID-19 Vaccination Uptake in Finland
 
 Estimate how the prevalence of at least one and at least two recorded COVID-19 vaccine doses varies by smoking and snus use in FinSote 2018 and 2020. The project produces survey-weighted estimates, confidence intervals, descriptive tables and an audit of record linkage.
 
