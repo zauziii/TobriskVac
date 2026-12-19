@@ -10,7 +10,7 @@ Peña S, Zhou Z, Kestilä L, et al. (2024). [Tobacco Use and Uptake of COVID-19 
 
 ## Start here
 
-Open **TobriskVac.Rproj** in RStudio or run commands from the project root. Install any missing packages once, in the R environment where you have permission to work.
+Open **[tobrisk-covid19-vaccination.Rproj](tobrisk-covid19-vaccination.Rproj)** in RStudio or run commands from the project root. Install any missing packages once, in the R environment where you have permission to work.
 
 ```r
 install.packages(c("dplyr", "survey", "mice", "mitools", "ggplot2", "haven", "readxl"))
