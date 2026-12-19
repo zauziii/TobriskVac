@@ -1,0 +1,11 @@
+# Source from the project root. Defining the functions never starts a registry run.
+source("config/settings.R", local = TRUE)
+source("R/input.R", local = TRUE)
+source("R/baseline.R", local = TRUE)
+source("R/vaccinations.R", local = TRUE)
+source("R/linkage.R", local = TRUE)
+source("R/imputation.R", local = TRUE)
+source("R/models.R", local = TRUE)
+source("R/tables.R", local = TRUE)
+source("R/figures.R", local = TRUE)
+source("R/workflow.R", local = TRUE)
